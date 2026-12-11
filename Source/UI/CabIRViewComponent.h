@@ -86,6 +86,7 @@ public:
     std::function<void()> onChooseFolder;
     std::function<void()> onRescanFolder;
     std::function<void(int slotIndex, const juce::File& file)> onIRFileChosen;
+    std::function<void()> onSlotsSwapped;
 
     void updateFromProcessor(const juce::File& folder,
                              const juce::Array<juce::File>& files,
@@ -117,7 +118,7 @@ public:
         slots[slotIndex].fallbackName = name;
         const int id = slots[slotIndex].combo.getSelectedId();
         if (id <= 1)
-            slots[slotIndex].combo.setTextWhenNothingSelected(name, juce::dontSendNotification);
+            slots[slotIndex].combo.setTextWhenNothingSelected(name);
         syncCompensateButtonVisual();
         repaint();
     }
@@ -347,8 +348,6 @@ private:
         if (hoverCallback)
             hoverCallback("A <-> B: Intercambiados los IRs y ajustes entre IR A e IR B.");
     }
-
-    std::function<void()> onSlotsSwapped;
 
     void rebuildCategoryCombo()
     {
