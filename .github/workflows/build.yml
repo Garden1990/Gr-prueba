@@ -49,6 +49,9 @@ jobs:
           if (Test-Path "Presets") {
             Copy-Item -Path "Presets" -Destination "dist/Presets" -Recurse -Force
           }
+          if (Test-Path "Resources") {
+            Copy-Item -Path "Resources" -Destination "dist/Resources" -Recurse -Force
+          }
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
