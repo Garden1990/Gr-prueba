@@ -77,16 +77,20 @@ public:
         delayB.reset();
     }
 
+    juce::dsp::ProcessSpec makeConvSpec() const
+    {
+        juce::dsp::ProcessSpec s;
+        s.sampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
+        s.maximumBlockSize = (juce::uint32)juce::jmax(1024, blockSize * 8);
+        s.numChannels = (juce::uint32)juce::jmax(2, numChans);
+        return s;
+    }
+
     void ensureConvPrepared(juce::dsp::Convolution& conv)
     {
-        if (!prepared)
-        {
-            juce::dsp::ProcessSpec defaultSpec;
-            defaultSpec.sampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
-            defaultSpec.maximumBlockSize = (juce::uint32)juce::jmax(512, blockSize * 2);
-            defaultSpec.numChannels = (juce::uint32)juce::jmax(2, numChans);
-            conv.prepare(defaultSpec);
-        }
+        auto s = makeConvSpec();
+        conv.prepare(s);
+        conv.reset();
     }
 
     void loadIR_A(const juce::File& file)
