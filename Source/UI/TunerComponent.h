@@ -46,7 +46,32 @@ public:
         tuningCombo.onChange = [this] { repaint(); };
         addAndMakeVisible(tuningCombo);
 
+        setWantsKeyboardFocus(true);
         startTimerHz(30);
+    }
+
+    void visibilityChanged() override
+    {
+        if (isVisible())
+            grabKeyboardFocus();
+    }
+
+    bool keyPressed(const juce::KeyPress& key) override
+    {
+        if (key == juce::KeyPress::escapeKey)
+        {
+            if (closeCallback) closeCallback();
+            return true;
+        }
+        return false;
+    }
+
+    void mouseDown(const juce::MouseEvent& e) override
+    {
+        if (!getCardRect().contains(e.position))
+        {
+            if (closeCallback) closeCallback();
+        }
     }
 
     void paint(juce::Graphics& g) override

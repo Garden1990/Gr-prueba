@@ -284,12 +284,12 @@ public:
             cfgKnobLayout(gateRelSlider,    gateRelLabel,    row.reduced(2));
         }
 
-        // PEDAL 1: DYNA COMP (3 filas + barra GR horizontal)
+        // PEDAL 1: DYNA COMP (3 filas compactas dejando margen para barra GR)
         {
             auto b = getPedalRect(1);
             auto inner = b.reduced(juce::roundToInt(8.0f * s), juce::roundToInt(8.0f * s));
             inner.removeFromTop(juce::roundToInt(42.0f * s));
-            inner.removeFromBottom(juce::roundToInt(72.0f * s));
+            inner.removeFromBottom(juce::roundToInt(82.0f * s));
 
             const int rowH = inner.getHeight() / 3;
             auto row1 = inner.removeFromTop(rowH);
@@ -303,7 +303,7 @@ public:
 
             auto row3 = inner;
             cfgKnobLayout(compMixSlider, compMixLabel, row3.removeFromLeft(halfW).reduced(1));
-            compSnappyBtn.setBounds(row3.reduced(3, juce::roundToInt(16.0f * s)));
+            compSnappyBtn.setBounds(row3.reduced(3, juce::roundToInt(14.0f * s)));
         }
 
         // PEDAL 2: CLASSIC TS (2 filas amplias)
@@ -398,12 +398,12 @@ private:
 
     void drawCompressorGrMeter(juce::Graphics& g, juce::Rectangle<float> box, bool isCompOn, float s) const
     {
-        auto bar = juce::Rectangle<float>(box.getX() + 18.0f * s, box.getBottom() - 82.0f * s,
-                                         box.getWidth() - 36.0f * s, 9.0f * s);
-        g.setColour(juce::Colour(0xff0b0f19).withAlpha(0.85f));
-        g.fillRoundedRectangle(bar, 4.0f * s);
-        g.setColour(juce::Colours::white.withAlpha(0.22f));
-        g.drawRoundedRectangle(bar, 4.0f * s, 1.0f);
+        auto bar = juce::Rectangle<float>(box.getX() + 20.0f * s, box.getBottom() - 88.0f * s,
+                                         box.getWidth() - 40.0f * s, 7.5f * s);
+        g.setColour(juce::Colour(0xff0b0f19).withAlpha(0.88f));
+        g.fillRoundedRectangle(bar, 3.5f * s);
+        g.setColour(juce::Colours::white.withAlpha(0.24f));
+        g.drawRoundedRectangle(bar, 3.5f * s, 1.0f);
 
         const float grAbs = isCompOn ? juce::jlimit(0.0f, 18.0f, -compGainReductionDb) : 0.0f;
         const float norm = grAbs / 18.0f;
@@ -413,7 +413,7 @@ private:
             juce::Colour col = (grAbs > 10.0f) ? juce::Colour(0xfff59e0b) : juce::Colour(0xff38bdf8);
             g.setColour(col);
             g.fillRoundedRectangle(bar.getRight() - 2.0f * s - fillW, bar.getY() + 2.0f * s,
-                                   fillW, bar.getHeight() - 4.0f * s, 2.5f * s);
+                                   fillW, bar.getHeight() - 4.0f * s, 2.0f * s);
         }
     }
 

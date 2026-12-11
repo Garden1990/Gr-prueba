@@ -553,8 +553,8 @@ void RioaudioEditor::paint(juce::Graphics& g)
     const float scale = (float)getWidth() / (float)baseWidth;
     SuiteLookAndFeel::drawPluginBackground(g, getLocalBounds());
 
-    const int row1H = juce::roundToInt(42.0f * scale);
-    const int topH  = juce::roundToInt(132.0f * scale);
+    const int row1H = juce::roundToInt(48.0f * scale);
+    const int topH  = juce::roundToInt(136.0f * scale);
 
     g.setColour(juce::Colour(0xff090c14).withAlpha(0.88f));
     g.fillRect(0, 0, getWidth(), row1H);
@@ -632,18 +632,18 @@ void RioaudioEditor::resized()
     const float s = (float)getWidth() / (float)baseWidth;
     auto S = [s](float v) { return juce::roundToInt(v * s); };
 
-    const int row1H = S(42.0f);
-    const int topH  = S(132.0f);
+    const int row1H = S(48.0f);
+    const int topH  = S(136.0f);
     const int bottomH = S(42.0f);
 
     // FILA 1: Logo izquierda | A/B | 5 Pestanas centradas | BYPASS + OS derecha
     slotABtn.setBounds(S(136.0f), S(7.0f), S(28.0f), S(26.0f));
     slotBBtn.setBounds(S(168.0f), S(7.0f), S(28.0f), S(26.0f));
 
-    int tabW = S(84.0f);
-    int startX = (getWidth() - tabW * 5) / 2 + S(12.0f);
+    int tabW = S(96.0f);
+    int startX = (getWidth() - tabW * 5) / 2 + S(16.0f);
     for (int i = 0; i < 5; ++i)
-        tabButtons[i].setBounds(startX + i * tabW + S(3.0f), S(6.0f), tabW - S(6.0f), S(28.0f));
+        tabButtons[i].setBounds(startX + i * tabW + S(3.0f), S(6.0f), tabW - S(6.0f), S(36.0f));
 
     globalBypassBtn.setBounds(getWidth() - S(236.0f), S(7.0f), S(72.0f), S(26.0f));
     osLabel.setFont(juce::FontOptions(juce::jlimit(9.0f, 14.0f, 10.5f * s), juce::Font::bold));

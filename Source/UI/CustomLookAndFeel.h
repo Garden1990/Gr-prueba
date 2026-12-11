@@ -405,7 +405,7 @@ public:
 
         const float cx = b.getCentreX();
         const float cy = b.getCentreY();
-        const float icS = juce::jmin(b.getHeight() * 0.44f, 13.0f);
+        const float icS = juce::jmin(b.getHeight() * 0.56f, 18.0f);
 
         switch (iconKind)
         {

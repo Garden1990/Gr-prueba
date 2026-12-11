@@ -259,9 +259,9 @@ public:
         {
             lb.setFont(juce::FontOptions(labelFont, juce::Font::bold));
             lb.setBounds(slot.removeFromTop(juce::roundToInt(15.0f * s)));
-            const int side = juce::jmin(slot.getWidth() - juce::roundToInt(4.0f * s),
-                                        slot.getHeight() - juce::roundToInt(2.0f * s));
-            sl.setBounds(slot.withSizeKeepingCentre(side, side));
+            const int side = juce::jmin(slot.getWidth() - juce::roundToInt(12.0f * s),
+                                        slot.getHeight() - juce::roundToInt(8.0f * s));
+            sl.setBounds(slot.withSizeKeepingCentre(juce::jmax(28, side), juce::jmax(28, side)));
         };
 
         // PEDAL 0: DELAY
