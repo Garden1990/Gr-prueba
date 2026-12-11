@@ -255,12 +255,14 @@ public:
         const float s = (float)getWidth() / 1060.0f;
         const float labelFont = juce::jlimit(8.5f, 15.0f, 10.2f * s);
 
+        const int uniformPostKnob = juce::roundToInt(54.0f * s);
         auto cfgKnobLayout = [&](juce::Slider& sl, juce::Label& lb, juce::Rectangle<int> slot)
         {
             lb.setFont(juce::FontOptions(labelFont, juce::Font::bold));
             lb.setBounds(slot.removeFromTop(juce::roundToInt(15.0f * s)));
-            const int side = juce::jmin(slot.getWidth() - juce::roundToInt(12.0f * s),
-                                        slot.getHeight() - juce::roundToInt(8.0f * s));
+            const int side = juce::jmin(uniformPostKnob,
+                                        juce::jmin(slot.getWidth() - juce::roundToInt(14.0f * s),
+                                                   slot.getHeight() - juce::roundToInt(10.0f * s)));
             sl.setBounds(slot.withSizeKeepingCentre(juce::jmax(28, side), juce::jmax(28, side)));
         };
 

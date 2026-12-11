@@ -262,13 +262,15 @@ public:
         const float s = (float)getWidth() / 1060.0f;
         const float labelFont = juce::jlimit(8.5f, 15.0f, 10.2f * s);
 
+        const int uniformKnobSide = juce::roundToInt(50.0f * s);
         auto cfgKnobLayout = [&](juce::Slider& sl, juce::Label& lb, juce::Rectangle<int> slot)
         {
             lb.setFont(juce::FontOptions(labelFont, juce::Font::bold));
             lb.setBounds(slot.removeFromTop(juce::roundToInt(15.0f * s)));
-            const int side = juce::jmin(slot.getWidth() - juce::roundToInt(4.0f * s),
-                                        slot.getHeight() - juce::roundToInt(2.0f * s));
-            sl.setBounds(slot.withSizeKeepingCentre(side, side));
+            const int side = juce::jmin(uniformKnobSide,
+                                        juce::jmin(slot.getWidth() - juce::roundToInt(6.0f * s),
+                                                   slot.getHeight() - juce::roundToInt(4.0f * s)));
+            sl.setBounds(slot.withSizeKeepingCentre(juce::jmax(24, side), juce::jmax(24, side)));
         };
 
         // PEDAL 0: NOISE GATE (2 knobs grandes bien centrados verticalmente)
@@ -284,26 +286,26 @@ public:
             cfgKnobLayout(gateRelSlider,    gateRelLabel,    row.reduced(2));
         }
 
-        // PEDAL 1: DYNA COMP (3 filas compactas dejando margen para barra GR)
+        // PEDAL 1: DYNA COMP (3 filas compactas debajo de la barra LED GR superior)
         {
             auto b = getPedalRect(1);
-            auto inner = b.reduced(juce::roundToInt(8.0f * s), juce::roundToInt(8.0f * s));
-            inner.removeFromTop(juce::roundToInt(42.0f * s));
-            inner.removeFromBottom(juce::roundToInt(82.0f * s));
+            auto inner = b.reduced(juce::roundToInt(10.0f * s), juce::roundToInt(10.0f * s));
+            inner.removeFromTop(juce::roundToInt(60.0f * s));
+            inner.removeFromBottom(juce::roundToInt(72.0f * s));
 
             const int rowH = inner.getHeight() / 3;
             auto row1 = inner.removeFromTop(rowH);
             int halfW = row1.getWidth() / 2;
-            cfgKnobLayout(compAmtSlider, compAmtLabel, row1.removeFromLeft(halfW).reduced(1));
-            cfgKnobLayout(compLvlSlider, compLvlLabel, row1.reduced(1));
+            cfgKnobLayout(compAmtSlider, compAmtLabel, row1.removeFromLeft(halfW).reduced(2));
+            cfgKnobLayout(compLvlSlider, compLvlLabel, row1.reduced(2));
 
             auto row2 = inner.removeFromTop(rowH);
-            cfgKnobLayout(compAttSlider, compAttLabel, row2.removeFromLeft(halfW).reduced(1));
-            cfgKnobLayout(compRelSlider, compRelLabel, row2.reduced(1));
+            cfgKnobLayout(compAttSlider, compAttLabel, row2.removeFromLeft(halfW).reduced(2));
+            cfgKnobLayout(compRelSlider, compRelLabel, row2.reduced(2));
 
             auto row3 = inner;
-            cfgKnobLayout(compMixSlider, compMixLabel, row3.removeFromLeft(halfW).reduced(1));
-            compSnappyBtn.setBounds(row3.reduced(3, juce::roundToInt(14.0f * s)));
+            cfgKnobLayout(compMixSlider, compMixLabel, row3.removeFromLeft(halfW).reduced(2));
+            compSnappyBtn.setBounds(row3.reduced(4, juce::roundToInt(18.0f * s)));
         }
 
         // PEDAL 2: CLASSIC TS (2 filas amplias)
@@ -398,22 +400,34 @@ private:
 
     void drawCompressorGrMeter(juce::Graphics& g, juce::Rectangle<float> box, bool isCompOn, float s) const
     {
-        auto bar = juce::Rectangle<float>(box.getX() + 20.0f * s, box.getBottom() - 88.0f * s,
-                                         box.getWidth() - 40.0f * s, 7.5f * s);
-        g.setColour(juce::Colour(0xff0b0f19).withAlpha(0.88f));
-        g.fillRoundedRectangle(bar, 3.5f * s);
-        g.setColour(juce::Colours::white.withAlpha(0.24f));
-        g.drawRoundedRectangle(bar, 3.5f * s, 1.0f);
+        // Segmented LED GR meter bar under the compressor title/subtitle (matching Dec 10 layout)
+        auto strip = juce::Rectangle<float>(box.getX() + 14.0f * s, box.getY() + 45.0f * s,
+                                          box.getWidth() - 28.0f * s, 11.0f * s);
+        g.setColour(juce::Colour(0xff090c14).withAlpha(0.90f));
+        g.fillRoundedRectangle(strip, 3.0f * s);
+        g.setColour(juce::Colours::white.withAlpha(0.18f));
+        g.drawRoundedRectangle(strip, 3.0f * s, 1.0f);
+
+        const int numSegs = 12;
+        const float pad = 2.0f * s;
+        const float gap = 1.5f * s;
+        const float segW = (strip.getWidth() - pad * 2.0f - gap * (numSegs - 1)) / (float)numSegs;
+        const float segH = strip.getHeight() - pad * 2.0f;
 
         const float grAbs = isCompOn ? juce::jlimit(0.0f, 18.0f, -compGainReductionDb) : 0.0f;
-        const float norm = grAbs / 18.0f;
-        if (norm > 0.01f)
+        const int litCount = (int)std::ceil((grAbs / 18.0f) * numSegs);
+
+        for (int i = 0; i < numSegs; ++i)
         {
-            const float fillW = (bar.getWidth() - 4.0f * s) * norm;
-            juce::Colour col = (grAbs > 10.0f) ? juce::Colour(0xfff59e0b) : juce::Colour(0xff38bdf8);
-            g.setColour(col);
-            g.fillRoundedRectangle(bar.getRight() - 2.0f * s - fillW, bar.getY() + 2.0f * s,
-                                   fillW, bar.getHeight() - 4.0f * s, 2.0f * s);
+            // Light segments from right to left like classic GR meter
+            const int segIdxFromRight = numSegs - 1 - i;
+            const bool lit = (segIdxFromRight < litCount) && (grAbs > 0.15f);
+            const float sx = strip.getX() + pad + i * (segW + gap);
+            const float sy = strip.getY() + pad;
+
+            juce::Colour col = (segIdxFromRight >= 8) ? juce::Colour(0xfff59e0b) : juce::Colour(0xff38bdf8);
+            g.setColour(lit ? col : juce::Colour(0xff1e2430).withAlpha(0.75f));
+            g.fillRoundedRectangle(sx, sy, segW, segH, 1.5f * s);
         }
     }
 
