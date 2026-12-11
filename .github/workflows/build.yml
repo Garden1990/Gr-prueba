@@ -1,0 +1,57 @@
+name: Build Rioaudio (VST3 & Standalone)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clone JUCE
+        run: git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure CMake
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3 and Standalone
+        run: cmake --build build --config Release --parallel
+
+      - name: Package Artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          $artefactsRoot = "build/Rioaudio_artefacts"
+          if (Test-Path "$artefactsRoot/Release/VST3") {
+            Copy-Item -Path "$artefactsRoot/Release/VST3/*" -Destination "dist/" -Recurse -Force
+          } elseif (Test-Path "$artefactsRoot/VST3") {
+            Copy-Item -Path "$artefactsRoot/VST3/*" -Destination "dist/" -Recurse -Force
+          } else {
+            Get-ChildItem -Path $artefactsRoot -Filter "*.vst3" -Recurse | Copy-Item -Destination "dist/" -Recurse -Force
+          }
+
+          if (Test-Path "$artefactsRoot/Release/Standalone") {
+            Copy-Item -Path "$artefactsRoot/Release/Standalone/*" -Destination "dist/" -Recurse -Force
+          } elseif (Test-Path "$artefactsRoot/Standalone") {
+            Copy-Item -Path "$artefactsRoot/Standalone/*" -Destination "dist/" -Recurse -Force
+          } else {
+            Get-ChildItem -Path $artefactsRoot -Filter "*Rioaudio*.exe" -Recurse | Copy-Item -Destination "dist/" -Force
+          }
+
+          if (Test-Path "Presets") {
+            Copy-Item -Path "Presets" -Destination "dist/Presets" -Recurse -Force
+          }
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rioaudio-Windows-x64
+          path: dist/
