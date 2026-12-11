@@ -22,6 +22,8 @@ public:
         addAndMakeVisible(rescanBtn);
         addAndMakeVisible(bypassIrBtn);
         addAndMakeVisible(matchLevelBtn);
+        addAndMakeVisible(copyAtoBBtn);
+        addAndMakeVisible(categoryCombo);
         addAndMakeVisible(searchBox);
         addAndMakeVisible(folderPathLabel);
 
@@ -33,9 +35,15 @@ public:
         bypassIrAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts, ParamIDs::irBypass, bypassIrBtn);
 
         matchLevelBtn.setButtonText("COMPENSAR A/B");
-        matchLevelBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff0284c7));
-        matchLevelBtn.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
         matchLevelBtn.onClick = [this] { compensateABLevels(); };
+
+        copyAtoBBtn.setButtonText("A -> B");
+        copyAtoBBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1e293b));
+        copyAtoBBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffe2e8f0));
+        copyAtoBBtn.onClick = [this] { copySlotAToB(); };
+
+        categoryCombo.setScrollWheelEnabled(true);
+        categoryCombo.onChange = [this] { applySearchFilter(); };
 
         searchBox.setTextToShowWhenEmpty("Buscar IR por nombre, micro o pantalla...", juce::Colour(0xff94a3b8));
         searchBox.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff0d121d));
@@ -84,7 +92,9 @@ public:
         slots[0].info = infoA;
         slots[1].info = infoB;
 
+        rebuildCategoryCombo();
         applySearchFilter();
+        syncCompensateButtonVisual();
         repaint();
     }
 
@@ -94,6 +104,7 @@ public:
             return;
         slots[slotIndex].info = info;
         slots[slotIndex].fallbackName = name;
+        syncCompensateButtonVisual();
         repaint();
     }
 
@@ -122,20 +133,24 @@ public:
         auto area = getLocalBounds().reduced(S(32.0f), S(18.0f));
 
         auto topBar = area.removeFromTop(S(32.0f));
-        chooseFolderBtn.setBounds(topBar.removeFromLeft(S(112.0f)));
+        chooseFolderBtn.setBounds(topBar.removeFromLeft(S(104.0f)));
+        topBar.removeFromLeft(S(5.0f));
+        rescanBtn.setBounds(topBar.removeFromLeft(S(82.0f)));
         topBar.removeFromLeft(S(6.0f));
-        rescanBtn.setBounds(topBar.removeFromLeft(S(88.0f)));
+        bypassIrBtn.setBounds(topBar.removeFromLeft(S(92.0f)));
+        topBar.removeFromLeft(S(6.0f));
+        matchLevelBtn.setBounds(topBar.removeFromLeft(S(122.0f)));
+        topBar.removeFromLeft(S(5.0f));
+        copyAtoBBtn.setBounds(topBar.removeFromLeft(S(56.0f)));
         topBar.removeFromLeft(S(8.0f));
-        bypassIrBtn.setBounds(topBar.removeFromLeft(S(96.0f)));
-        topBar.removeFromLeft(S(6.0f));
-        matchLevelBtn.setBounds(topBar.removeFromLeft(S(126.0f)));
-        topBar.removeFromLeft(S(10.0f));
 
         searchBox.setFont(juce::FontOptions(juce::jlimit(10.0f, 16.0f, 12.0f * s)));
-        searchBox.setBounds(topBar.removeFromRight(S(215.0f)));
-        topBar.removeFromRight(S(10.0f));
+        searchBox.setBounds(topBar.removeFromRight(S(172.0f)));
+        topBar.removeFromRight(S(6.0f));
+        categoryCombo.setBounds(topBar.removeFromRight(S(136.0f)));
+        topBar.removeFromRight(S(8.0f));
 
-        folderPathLabel.setFont(juce::FontOptions(juce::jlimit(9.5f, 15.0f, 11.2f * s)));
+        folderPathLabel.setFont(juce::FontOptions(juce::jlimit(9.0f, 14.0f, 10.5f * s)));
         folderPathLabel.setBounds(topBar);
 
         area.removeFromTop(S(14.0f));
@@ -223,6 +238,81 @@ private:
         juce::Rectangle<int> cardBounds;
         juce::Rectangle<int> visualizerBounds;
     };
+
+    void syncCompensateButtonVisual()
+    {
+        const bool bothLoaded = slots[0].info.loaded && slots[1].info.loaded;
+        const float diffDb = bothLoaded ? std::abs(slots[0].info.perceivedGainDb - slots[1].info.perceivedGainDb) : 0.0f;
+        const bool hasDiff = bothLoaded && (diffDb > 0.35f);
+
+        if (hasDiff)
+        {
+            matchLevelBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff0284c7));
+            matchLevelBtn.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+        }
+        else
+        {
+            matchLevelBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff272c38).withAlpha(0.85f));
+            matchLevelBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff94a3b8));
+        }
+        matchLevelBtn.repaint();
+    }
+
+    void copySlotAToB()
+    {
+        auto copyFloat = [this](const juce::String& srcId, const juce::String& dstId)
+        {
+            if (auto* dst = apvts.getParameter(dstId))
+            {
+                const float val = apvts.getRawParameterValue(srcId)->load();
+                dst->setValueNotifyingHost(dst->convertTo0to1(val));
+            }
+        };
+        auto copyBool = [this](const juce::String& srcId, const juce::String& dstId)
+        {
+            if (auto* dst = apvts.getParameter(dstId))
+            {
+                const bool on = apvts.getRawParameterValue(srcId)->load() > 0.5f;
+                dst->setValueNotifyingHost(on ? 1.0f : 0.0f);
+            }
+        };
+
+        copyFloat(ParamIDs::irALevel,   ParamIDs::irBLevel);
+        copyFloat(ParamIDs::irAPan,     ParamIDs::irBPan);
+        copyFloat(ParamIDs::irAHpf,     ParamIDs::irBHpf);
+        copyFloat(ParamIDs::irALpf,     ParamIDs::irBLpf);
+        copyFloat(ParamIDs::irAAlignMs, ParamIDs::irBAlignMs);
+        copyBool(ParamIDs::irAPhase,    ParamIDs::irBPhase);
+
+        if (hoverCallback)
+            hoverCallback("A -> B: Ajustes de nivel, filtros, alineacion y fase copiados de IR A a IR B.");
+    }
+
+    void rebuildCategoryCombo()
+    {
+        const auto prevCat = categoryCombo.getText();
+        juce::StringArray cats;
+        for (const auto& f : allFiles)
+        {
+            const auto pName = f.getParentDirectory().getFileName();
+            if (pName.isNotEmpty() && pName != "FactoryIRs" && pName != rootFolder.getFileName() && !cats.contains(pName))
+                cats.add(pName);
+        }
+        cats.sort(true);
+
+        categoryCombo.clear(juce::dontSendNotification);
+        categoryCombo.addItem("Todos los estilos", 1);
+        int id = 2;
+        int matchId = 1;
+        for (const auto& c : cats)
+        {
+            categoryCombo.addItem(c, id);
+            if (c == prevCat)
+                matchId = id;
+            ++id;
+        }
+        categoryCombo.setSelectedId(matchId, juce::dontSendNotification);
+    }
 
     void compensateABLevels()
     {
@@ -320,10 +410,15 @@ private:
     void applySearchFilter()
     {
         const auto q = searchBox.getText().trim().toLowerCase();
+        const int catId = categoryCombo.getSelectedId();
+        const auto selectedCat = catId >= 2 ? categoryCombo.getText() : juce::String();
         filteredFiles.clear();
 
         for (const auto& f : allFiles)
         {
+            const auto pName = f.getParentDirectory().getFileName();
+            if (selectedCat.isNotEmpty() && pName != selectedCat)
+                continue;
             const auto label = formatIRDisplayName(f).toLowerCase();
             if (q.isEmpty() || label.contains(q))
                 filteredFiles.add(f);
@@ -559,8 +654,10 @@ private:
         bindComp(chooseFolderBtn, "Carpeta IRs: Elige la carpeta con tus archivos de respuesta a impulso (.wav).");
         bindComp(rescanBtn,       "Actualizar: Vuelve a escanear las IRs de fabrica y tu carpeta de usuario.");
         bindComp(bypassIrBtn,     "BYPASS IR: Desactiva toda la simulacion de cabina/altavoz para escuchar la salida directa.");
-        bindComp(matchLevelBtn,   "COMPENSAR A/B: Iguala el volumen aparente de IR B respecto a IR A para comparar timbres.");
-        bindComp(searchBox,       "Buscador IR: Filtra al instante tus archivos .wav por nombre, pantalla o microfono.");
+        bindComp(matchLevelBtn,   "COMPENSAR A/B: Iguala el volumen aparente de IR B respecto a IR A (resaltado cuando hay diferencia).");
+        bindComp(copyAtoBBtn,     "A -> B: Copia los ajustes de nivel, filtros, alineacion y fase de IR A hacia IR B.");
+        bindComp(categoryCombo,   "Estilo / Carpeta: Filtra los IRs por carpeta o familia (Bogren, Fender, Marshall, Mesa, Vox, Bajo...).");
+        bindComp(searchBox,       "Buscador IR: Filtra al instante tus archivos .wav por nombre, microfono o pantalla.");
 
         for (int i = 0; i < 2; ++i)
         {
@@ -587,6 +684,8 @@ private:
     juce::TextButton rescanBtn       { "Actualizar" };
     juce::ToggleButton bypassIrBtn   { "BYPASS IR" };
     juce::TextButton matchLevelBtn   { "COMPENSAR A/B" };
+    juce::TextButton copyAtoBBtn     { "A -> B" };
+    juce::ComboBox categoryCombo;
     juce::TextEditor searchBox;
     juce::Label folderPathLabel;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassIrAtt;
