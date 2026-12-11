@@ -45,6 +45,8 @@ RioaudioEditor::RioaudioEditor(RioaudioProcessor& p)
     // Historial Deshacer / Rehacer (Ctrl+Z / Ctrl+Y o flechas)
     undoBtn.setTooltip("Deshacer cambio (Ctrl+Z)");
     redoBtn.setTooltip("Rehacer cambio (Ctrl+Y / Ctrl+Shift+Z)");
+    undoBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1e293b));
+    redoBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1e293b));
     undoBtn.onClick = [this] { performUndo(); };
     redoBtn.onClick = [this] { performRedo(); };
     addAndMakeVisible(undoBtn);
@@ -219,6 +221,7 @@ RioaudioEditor::RioaudioEditor(RioaudioProcessor& p)
 
     // Modulos centrales
     addAndMakeVisible(preFxView);
+    ampView.onFlatApplied = [this] { recordUndoSnapshot(); };
     addAndMakeVisible(ampView);
     addAndMakeVisible(cabIrView);
     addAndMakeVisible(graphicEqView);
@@ -748,13 +751,13 @@ void RioaudioEditor::resized()
     const int bottomH = S(42.0f);
 
     // FILA 1: Logo izquierda | Deshacer/Rehacer (separados del logo) + A/B | 5 Pestanas | BYPASS + OS
-    undoBtn.setBounds(S(126.0f), S(7.0f), S(26.0f), S(26.0f));
-    redoBtn.setBounds(S(156.0f), S(7.0f), S(26.0f), S(26.0f));
-    slotABtn.setBounds(S(190.0f), S(7.0f), S(28.0f), S(26.0f));
-    slotBBtn.setBounds(S(222.0f), S(7.0f), S(28.0f), S(26.0f));
+    undoBtn.setBounds(S(120.0f), S(7.0f), S(48.0f), S(26.0f));
+    redoBtn.setBounds(S(172.0f), S(7.0f), S(48.0f), S(26.0f));
+    slotABtn.setBounds(S(228.0f), S(7.0f), S(26.0f), S(26.0f));
+    slotBBtn.setBounds(S(258.0f), S(7.0f), S(26.0f), S(26.0f));
 
-    int tabW = S(96.0f);
-    int startX = (getWidth() - tabW * 5) / 2 + S(32.0f);
+    int tabW = S(92.0f);
+    int startX = (getWidth() - tabW * 5) / 2 + S(42.0f);
     for (int i = 0; i < 5; ++i)
         tabButtons[i].setBounds(startX + i * tabW + S(3.0f), S(6.0f), tabW - S(6.0f), S(36.0f));
 

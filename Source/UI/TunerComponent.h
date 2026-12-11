@@ -156,10 +156,18 @@ public:
         g.drawRoundedRectangle(meter, 6.0f, 1.0f);
 
         const float cx = meter.getCentreX();
-        g.setColour(juce::Colour(0xff22c55e).withAlpha(0.35f));
-        g.fillRect(cx - 10.0f, meter.getY() + 2.0f, 20.0f, meter.getHeight() - 4.0f);
-        g.setColour(juce::Colours::white.withAlpha(0.75f));
-        g.drawVerticalLine((int)cx, meter.getY(), meter.getBottom());
+        g.setColour(juce::Colour(0xff22c55e).withAlpha(0.28f));
+        g.fillRoundedRectangle(cx - 12.0f, meter.getY() + 2.0f, 24.0f, meter.getHeight() - 4.0f, 3.0f);
+
+        // Scale ticks across cents meter (-50 .. +50)
+        for (int tStep = -4; tStep <= 4; ++tStep)
+        {
+            const float frac = (float)tStep / 5.0f;
+            const float tx = cx + frac * (meter.getWidth() * 0.46f);
+            const bool major = (tStep == 0 || std::abs(tStep) == 2 || std::abs(tStep) == 4);
+            g.setColour(tStep == 0 ? juce::Colours::white.withAlpha(0.85f) : juce::Colours::white.withAlpha(major ? 0.28f : 0.14f));
+            g.drawVerticalLine((int)tx, meter.getY() + (major ? 2.0f : 7.0f), meter.getBottom() - (major ? 2.0f : 7.0f));
+        }
 
         if (hasSignal)
         {

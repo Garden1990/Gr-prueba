@@ -56,8 +56,8 @@ private:
         ModuleTabButton(ModuleTabButton::IconEq,     "EQ 9-BAND"),
         ModuleTabButton(ModuleTabButton::IconPostFx, "POST FX")
     };
-    juce::TextButton undoBtn { "<-" };
-    juce::TextButton redoBtn { "->" };
+    juce::TextButton undoBtn { "UNDO" };
+    juce::TextButton redoBtn { "REDO" };
     juce::TextButton slotABtn { "A" };
     juce::TextButton slotBBtn { "B" };
     juce::TextButton globalBypassBtn { "BYPASS" };

@@ -35,6 +35,8 @@ class AmpViewComponent : public juce::Component,
                          private juce::AudioProcessorValueTreeState::Listener
 {
 public:
+    std::function<void()> onFlatApplied;
+
     explicit AmpViewComponent(juce::AudioProcessorValueTreeState& state,
                             std::function<void(const juce::String&)> onHover = nullptr)
         : apvts(state), hoverCallback(std::move(onHover))
@@ -68,7 +70,7 @@ public:
         {
             quickAmpBtns[i].setButtonText(shortNames[i]);
             quickAmpBtns[i].setClickingTogglesState(false);
-            quickAmpBtns[i].onClick = [this, i] { selectAmpWithFlatControls(i); };
+            quickAmpBtns[i].onClick = [this, i] { ampSelector.setSelectedItemIndex(i, juce::sendNotification); };
             addAndMakeVisible(quickAmpBtns[i]);
         }
 
@@ -79,29 +81,28 @@ public:
         {
             int cur = ampSelector.getSelectedItemIndex();
             int next = (cur <= 0) ? 8 : cur - 1;
-            selectAmpWithFlatControls(next);
+            ampSelector.setSelectedItemIndex(next, juce::sendNotification);
         };
 
         nextAmpBtn.onClick = [this]
         {
             int cur = ampSelector.getSelectedItemIndex();
             int next = (cur >= 8) ? 0 : cur + 1;
-            selectAmpWithFlatControls(next);
+            ampSelector.setSelectedItemIndex(next, juce::sendNotification);
         };
 
         ampSelector.onChange = [this]
         {
-            int idx = ampSelector.getSelectedItemIndex();
-            if (idx >= 0 && idx < 9)
-                applyFlatControlsForModel(idx);
             refreshAmpStyle();
         };
 
         flatResetBtn.onClick = [this]
         {
             applyFlatControlsForModel(ampSelector.getSelectedItemIndex());
+            if (onFlatApplied)
+                onFlatApplied();
             if (hoverCallback)
-                hoverCallback("RESET / FLAT: Mandos del amplificador devueltos a posicion neutral (5.0).");
+                hoverCallback("FLAT: Mandos del amplificador devueltos a posicion neutral (5.0) (deshacible con UNDO / Ctrl+Z).");
         };
 
         auto setupKnob = [this](juce::Slider& s, juce::Label& l, const juce::String& name)
@@ -422,9 +423,9 @@ private:
                          "Suaviza el grano para un tono solista fluido y cantarin.",
                          "Refuerza el impacto transitorio en ataques de pua." };
             case 5:
-                return { "VH4 GERMAN", juce::Colour(0xff15181e), juce::Colour(0xff20252e), juce::Colour(0xff64748b),
-                         juce::Colour(0xff9aa5b4), juce::Colour(0xffe2e8f0), juce::Colour(0xff090d16),
-                         juce::Colour(0xff2563eb), juce::Colour(0xff1e232b), juce::Colour(0xff38bdf8),
+                return { "VH4 GERMAN", juce::Colour(0xff12161f), juce::Colour(0xff181d28), juce::Colour(0xff93c5fd),
+                         juce::Colour(0xff7e8a9e), juce::Colour(0xfff8fafc), juce::Colour(0xff090d16),
+                         juce::Colour(0xff3b82f6), juce::Colour(0xff1b212c), juce::Colour(0xff38bdf8),
                          "TIGHT", "CH4 BOOST", "PRESENCE", "FOCUS", "LOW END",
                          "Controla y aprieta el grave para mantener precision en riffs.",
                          "Anade extra de ganancia y mordida en el canal de alta saturacion.",
@@ -453,9 +454,9 @@ private:
                          "Controla el apriete de subgraves en afinaciones bajas." };
             case 8:
             default:
-                return { "SVT CLASSIC BASS", juce::Colour(0xff141619), juce::Colour(0xff23272e), juce::Colour(0xff94a3b8),
-                         juce::Colour(0xffcbd5e1), juce::Colour(0xff94a3b8), juce::Colour(0xff090d16),
-                         juce::Colour(0xff0284c7), juce::Colour(0xff1b1e24), juce::Colour(0xffef4444),
+                return { "SVT CLASSIC BASS", juce::Colour(0xff121418), juce::Colour(0xff1d2129), juce::Colour(0xffcbd5e1),
+                         juce::Colour(0xffb8c2d1), juce::Colour(0xffe2e8f0), juce::Colour(0xff090d16),
+                         juce::Colour(0xff0ea5e9), juce::Colour(0xff191d24), juce::Colour(0xffef4444),
                          "ULTRA HI", "ULTRA LO", "PRESENCE", "SUB DRIVE", "TUBE SQUEEZE",
                          "Realza agudos y ataque de cuerdas para bajo moderno o slap.",
                          "Realza subgraves y da un ligero recorte medio clasico.",
@@ -541,7 +542,7 @@ private:
             }
         }
 
-        g.setColour(t.grillPattern.withAlpha(0.36f));
+        g.setColour(t.grillPattern.withAlpha((model == 5 || model == 8) ? 0.50f : 0.36f));
         if (model == 1)
         {
             const float step = 18.0f * s;
