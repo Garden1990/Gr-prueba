@@ -433,7 +433,10 @@ void RioaudioProcessor::rescanIRFolder()
 
 void RioaudioProcessor::ensureDefaultIRLoaded()
 {
-    if (!irLoader.isLoadedA() && availableIRFiles.size() > 0)
+    if (availableIRFiles.size() <= 0)
+        return;
+
+    if (!irLoader.isLoadedA() || !irLoader.getCurrentFileA().existsAsFile())
     {
         loadIRSlotA(availableIRFiles.getFirst());
     }

@@ -26,6 +26,7 @@ public:
         addAndMakeVisible(swapABBtn);
         addAndMakeVisible(categoryCombo);
         addAndMakeVisible(searchBox);
+        addAndMakeVisible(clearSearchBtn);
         addAndMakeVisible(folderPathLabel);
 
         bypassIrBtn.setButtonText("BYPASS IR");
@@ -60,6 +61,15 @@ public:
         {
             if (searchBox.getText().trim().isNotEmpty() && categoryCombo.getSelectedId() > 1)
                 categoryCombo.setSelectedId(1, juce::dontSendNotification);
+            applySearchFilter();
+        };
+
+        clearSearchBtn.setButtonText("X");
+        clearSearchBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1e293b));
+        clearSearchBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffe2e8f0));
+        clearSearchBtn.onClick = [this]
+        {
+            searchBox.clear();
             applySearchFilter();
         };
 
@@ -161,10 +171,12 @@ public:
         swapABBtn.setBounds(topBar.removeFromLeft(S(62.0f)));
         topBar.removeFromLeft(S(6.0f));
 
+        clearSearchBtn.setBounds(topBar.removeFromRight(S(24.0f)));
+        topBar.removeFromRight(S(3.0f));
         searchBox.setFont(juce::FontOptions(juce::jlimit(10.0f, 16.0f, 12.0f * s)));
-        searchBox.setBounds(topBar.removeFromRight(S(160.0f)));
+        searchBox.setBounds(topBar.removeFromRight(S(142.0f)));
         topBar.removeFromRight(S(5.0f));
-        categoryCombo.setBounds(topBar.removeFromRight(S(128.0f)));
+        categoryCombo.setBounds(topBar.removeFromRight(S(124.0f)));
         topBar.removeFromRight(S(6.0f));
 
         folderPathLabel.setFont(juce::FontOptions(juce::jlimit(8.5f, 13.5f, 10.0f * s)));
@@ -486,10 +498,11 @@ private:
         for (const auto& f : allFiles)
         {
             const auto pName = f.getParentDirectory().getFileName();
-            if (selectedCat.isNotEmpty() && pName != selectedCat)
+            if (selectedCat.isNotEmpty() && !pName.equalsIgnoreCase(selectedCat))
                 continue;
             const auto label = formatIRDisplayName(f).toLowerCase();
-            if (q.isEmpty() || label.contains(q))
+            const auto fullLower = f.getFullPathName().toLowerCase();
+            if (q.isEmpty() || label.contains(q) || fullLower.contains(q))
                 filteredFiles.add(f);
         }
 
@@ -766,6 +779,7 @@ private:
     juce::TextButton swapABBtn       { "A <-> B" };
     juce::ComboBox categoryCombo;
     juce::TextEditor searchBox;
+    juce::TextButton clearSearchBtn { "X" };
     juce::Label folderPathLabel;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassIrAtt;
 

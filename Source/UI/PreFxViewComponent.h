@@ -496,9 +496,7 @@ private:
         g.setGradientFill(swGrad);
         g.fillEllipse(swCx - swR, swCy - swR + pressOffset, swR * 2.0f, swR * 2.0f);
 
-        g.setColour(isOn ? st.ledCol.brighter(0.35f) : st.titleCol.withAlpha(0.65f));
-        g.setFont(juce::FontOptions(juce::jlimit(8.0f, 12.0f, 9.0f * s), juce::Font::bold));
-        g.drawText(isOn ? "ON" : "BYPASS", footArea.removeFromBottom(14.0f * s).toNearestInt(), juce::Justification::centred);
+        juce::ignoreUnused(s, isOn, st, footArea);
     }
 
     void parameterChanged(const juce::String&, float) override
