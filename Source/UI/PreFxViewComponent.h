@@ -224,15 +224,15 @@ public:
         };
 
         const PedalVisual styles[5] = {
-            { "NOISE GATE", "SMART SILENCER", juce::Colour(0xff232730), juce::Colour(0xff13151a),
+            { "GATE X", "SMART SILENCER", juce::Colour(0xff232730), juce::Colour(0xff13151a),
               juce::Colour(0xff38bdf8), juce::Colours::white, juce::Colour(0xff38bdf8) },
-            { "DYNA COMP", "COMPRESSOR", juce::Colour(0xffdc2626), juce::Colour(0xff991b1b),
+            { "VELVET COMP", "DYNAMICS", juce::Colour(0xffdc2626), juce::Colour(0xff991b1b),
               juce::Colour(0xfffca5a5), juce::Colours::white, juce::Colour(0xffef4444) },
-            { "CLASSIC TS", "TUBE DRIVE", juce::Colour(0xff16a34a), juce::Colour(0xff14532d),
+            { "EMERALD OD", "TUBE DRIVE", juce::Colour(0xff16a34a), juce::Colour(0xff14532d),
               juce::Colour(0xff86efac), juce::Colours::white, juce::Colour(0xff22c55e) },
-            { "PRECISION", "MODERN DRIVE", juce::Colour(0xff181c24), juce::Colour(0xff0d1015),
+            { "BLADE DRIVE", "MODERN ATTACK", juce::Colour(0xff181c24), juce::Colour(0xff0d1015),
               juce::Colour(0xff38bdf8), juce::Colours::white, juce::Colour(0xff38bdf8) },
-            { "CENTAUR", "GOLD OVERDRIVE", juce::Colour(0xffe6c775), juce::Colour(0xffb58d3d),
+            { "AURUM CENTAUR", "TRANSPARENT OD", juce::Colour(0xffe6c775), juce::Colour(0xffb58d3d),
               juce::Colour(0xfffef08a), juce::Colour(0xff29140e), juce::Colour(0xffef4444) }
         };
 
@@ -288,7 +288,7 @@ public:
             cfgKnobLayout(gateRelSlider,    gateRelLabel,    row.reduced(2));
         }
 
-        // PEDAL 1: DYNA COMP (3 filas compactas debajo de la barra LED GR superior)
+        // PEDAL 1: VELVET COMP (3 filas compactas debajo de la barra LED GR superior)
         {
             auto b = getPedalRect(1);
             auto inner = b.reduced(juce::roundToInt(8.0f * s), juce::roundToInt(8.0f * s));
@@ -463,7 +463,7 @@ private:
         // Titulo moderno estilizado para el chasis del pedal
         auto header = box.reduced(10.0f * s, 8.0f * s).removeFromTop(38.0f * s);
         g.setColour(st.titleCol);
-        g.setFont(juce::FontOptions("Segoe UI", juce::jlimit(13.5f, 23.0f, 17.0f * s), juce::Font::bold | juce::Font::italic));
+        g.setFont(juce::FontOptions("Segoe UI", juce::jlimit(13.5f, 23.0f, 16.5f * s), juce::Font::bold));
         g.drawText(st.title, header.removeFromTop(22.0f * s).toNearestInt(), juce::Justification::centred);
 
         g.setColour(st.titleCol.withAlpha(0.72f));

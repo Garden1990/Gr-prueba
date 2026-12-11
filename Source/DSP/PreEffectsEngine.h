@@ -199,7 +199,7 @@ public:
             gainReductionDb.store(prevGr * 0.75f, std::memory_order_relaxed);
         }
 
-        // 3. CLASSIC TS (Soft-clipping asimétrico + DC block)
+        // 3. CLASSIC TS (Soft-clipping asimntrico + DC block)
         if (p.tsOn)
         {
             const float drive = 1.2f + std::pow(p.tsDrive / 10.0f, 1.3f) * 14.0f;

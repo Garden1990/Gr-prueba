@@ -254,8 +254,8 @@ public:
                              : (isHot ? juce::Colour(0xfff59e0b) : juce::Colour(0xff22c55e));
         SuiteLookAndFeel::drawHardwareLed(g, clipCx, clipCy, 4.2f * s, preAmpDriveLevel > 0.08f, clipCol);
 
-        g.setColour(safeFaceText.withAlpha(0.88f));
-        g.setFont(juce::FontOptions(juce::jlimit(8.0f, 12.5f, 9.5f * s), juce::Font::bold));
+        g.setColour(isClipping ? juce::Colour(0xfffca5a5) : safeFaceText.withAlpha(0.95f));
+        g.setFont(juce::FontOptions(juce::jlimit(8.5f, 13.0f, 10.0f * s), juce::Font::bold));
         g.drawText(isClipping ? "IN CLIP" : "IN DRIVE",
                    juce::Rectangle<float>(clipCx + 9.0f * s, clipCy - 8.0f * s, 68.0f * s, 16.0f * s).toNearestInt(),
                    juce::Justification::centredLeft);

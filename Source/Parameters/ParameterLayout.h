@@ -109,7 +109,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irBAlignMs, "IR B Align", irAlignRange, 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterBool>(ParamIDs::irBPhase, "IR B Phase", false));
 
-    // EQ Gráfico (0.0 dB exacto por defecto + frecuencias ajustables desde la curva)
+    // EQ Grnfico (0.0 dB exacto por defecto + frecuencias ajustables desde la curva)
     params.push_back(std::make_unique<juce::AudioParameterBool>(ParamIDs::eqEnabled, "EQ On", true));
     params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::eqHpfFreq, "HPF",
         juce::NormalisableRange<float>(20.0f, 20000.0f, 1.0f, 0.25f), 20.0f));

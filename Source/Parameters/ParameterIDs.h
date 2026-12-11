@@ -82,7 +82,7 @@ namespace ParamIDs
     inline const juce::String irBAlignMs     { "irBAlignMs" };
     inline const juce::String irBPhase       { "irBPhase" };
 
-    // EQ Gráfico (HP, LP, 9 Bandas de ganancia + 9 Frecuencias de banda)
+    // EQ Grnfico (HP, LP, 9 Bandas de ganancia + 9 Frecuencias de banda)
     inline const juce::String eqEnabled      { "eqEnabled" };
     inline const juce::String eqHpfFreq      { "eqHpfFreq" };
     inline const juce::String eqLpfFreq      { "eqLpfFreq" };

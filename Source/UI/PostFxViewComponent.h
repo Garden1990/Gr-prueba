@@ -224,11 +224,11 @@ public:
         };
 
         const PedalVisual styles[3] = {
-            { "TAPE ECHO", "SPACE DELAY", juce::Colour(0xff134e4a), juce::Colour(0xff092726),
+            { "CHRONO ECHO", "SPACE & TAPE DELAY", juce::Colour(0xff134e4a), juce::Colour(0xff092726),
               juce::Colour(0xff34d399), juce::Colours::white, juce::Colour(0xff34d399) },
-            { "STUDIO REVERB", "LEXICON HALL & PLATE", juce::Colour(0xff4c1d95), juce::Colour(0xff230e48),
-              juce::Colour(0xffc084fc), juce::Colours::white, juce::Colour(0xffc084fc) },
-            { "ENSEMBLE CHORUS", "CE-2 / DIMENSION", juce::Colour(0xff0369a1), juce::Colour(0xff0c2d48),
+            { "AETHER REVERB", "HALL, PLATE & SHIMMER", juce::Colour(0xff4c1d95), juce::Colour(0xff230e48),
+              juce::Colour(0xffe879f9), juce::Colours::white, juce::Colour(0xffe879f9) },
+            { "PRISM CHORUS", "ENSEMBLE & DIMENSION", juce::Colour(0xff0369a1), juce::Colour(0xff0c2d48),
               juce::Colour(0xff38bdf8), juce::Colours::white, juce::Colour(0xff38bdf8) }
         };
 
@@ -416,7 +416,7 @@ private:
         // Titulo moderno estilizado para el chasis del pedal
         auto header = box.reduced(12.0f * s, 8.0f * s).removeFromTop(38.0f * s);
         g.setColour(st.titleCol);
-        g.setFont(juce::FontOptions("Segoe UI", juce::jlimit(14.0f, 24.0f, 18.0f * s), juce::Font::bold | juce::Font::italic));
+        g.setFont(juce::FontOptions("Segoe UI", juce::jlimit(14.0f, 24.0f, 17.5f * s), juce::Font::bold));
         g.drawText(st.title, header.removeFromTop(22.0f * s).toNearestInt(), juce::Justification::centred);
 
         g.setColour(st.titleCol.withAlpha(0.72f));
@@ -513,8 +513,8 @@ private:
         bindComp(chorusModeCombo,   "CHORUS MODE: CE-2 Classic, Dimension I/II o Tri-Chorus.");
         bindSlider(choRateSlider,   "CHORUS RATE: Velocidad de oscilacion en Hz.");
         bindSlider(choDepthSlider,  "CHORUS DEPTH: Profundidad de modulacion.");
-        bindSlider(choToneSlider,   "CHORUS TONE: Brillo analógico estilo BBD.");
-        bindSlider(choWidthSlider,  "CHORUS WIDTH: Amplitud estéreo lateral del chorus.");
+        bindSlider(choToneSlider,   "CHORUS TONE: Brillo analngico estilo BBD.");
+        bindSlider(choWidthSlider,  "CHORUS WIDTH: Amplitud estnreo lateral del chorus.");
         bindSlider(choMixSlider,    "CHORUS MIX: Mezcla del chorus.");
     }
 

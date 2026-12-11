@@ -173,6 +173,10 @@ RioaudioEditor::RioaudioEditor(RioaudioProcessor& p)
         {
             processor.loadPresetFromFile(presetFiles.getReference(id - 2));
             syncInputModeUI(processor.apvts.getRawParameterValue(ParamIDs::inputStereo)->load() > 0.5f);
+            undoStack.clear();
+            redoStack.clear();
+            undoStack.push_back(processor.apvts.copyState());
+            syncUndoRedoButtons();
             refreshCabIRView();
             syncTabBypassVisuals();
         }
@@ -370,6 +374,10 @@ void RioaudioEditor::switchABSlot(int targetSlot)
     if (nextTree.isValid())
         processor.apvts.replaceState(nextTree.createCopy());
 
+    undoStack.clear();
+    redoStack.clear();
+    undoStack.push_back(processor.apvts.copyState());
+    syncUndoRedoButtons();
     syncTabBypassVisuals();
     setHoverDescription(activeABSlot == 0 ? "Comparador A/B: Banco A activo" : "Comparador A/B: Banco B activo");
 }
@@ -498,7 +506,7 @@ void RioaudioEditor::setHoverDescription(const juce::String& text)
         if (isBypassed)
             helpDescriptionLabel.setText("RIOAUDIO  |  [GLOBAL BYPASS ACTIVO] Senal limpia directa.", juce::dontSendNotification);
         else
-            helpDescriptionLabel.setText("RIOAUDIO  |  Clic en pestana para ver modulo · Doble clic para activar/desactivar.", juce::dontSendNotification);
+            helpDescriptionLabel.setText("RIOAUDIO  |  Clic en pestana para ver modulo | Doble clic para activar/desactivar.", juce::dontSendNotification);
     }
     else
     {
@@ -515,11 +523,11 @@ void RioaudioEditor::installGlobalHoverHelp()
         helpBinders.push_back(std::move(b));
     };
 
-    addHelp(tabButtons[0], "PRE FX: Clic para abrir pedales previos · Doble clic para activar/desactivar el modulo entero.");
-    addHelp(tabButtons[1], "AMPS: Clic para abrir amplificadores · Doble clic para activar/desactivar el bloque de ampli.");
-    addHelp(tabButtons[2], "CAB / IR: Clic para abrir cabinas · Doble clic para activar/desactivar la simulacion de altavoz.");
-    addHelp(tabButtons[3], "EQ 9-BAND: Clic para abrir ecualizador · Doble clic para activar/desactivar el modulo EQ.");
-    addHelp(tabButtons[4], "POST FX: Clic para abrir efectos · Doble clic para activar/desactivar Delay, Reverb y Chorus.");
+    addHelp(tabButtons[0], "PRE FX: Clic para abrir pedales previos | Doble clic para activar/desactivar el modulo entero.");
+    addHelp(tabButtons[1], "AMPS: Clic para abrir amplificadores | Doble clic para activar/desactivar el bloque de ampli.");
+    addHelp(tabButtons[2], "CAB / IR: Clic para abrir cabinas | Doble clic para activar/desactivar la simulacion de altavoz.");
+    addHelp(tabButtons[3], "EQ 9-BAND: Clic para abrir ecualizador | Doble clic para activar/desactivar el modulo EQ.");
+    addHelp(tabButtons[4], "POST FX: Clic para abrir efectos | Doble clic para activar/desactivar Delay, Reverb y Chorus.");
 
     addHelp(slotABtn,        "Comparador A: Carga o edita el banco de sonido A.");
     addHelp(slotBBtn,        "Comparador B: Alterna al banco B para comparar dos ajustes al instante.");
@@ -739,14 +747,14 @@ void RioaudioEditor::resized()
     const int topH  = S(136.0f);
     const int bottomH = S(42.0f);
 
-    // FILA 1: Logo izquierda | Deshacer/Rehacer + A/B | 5 Pestanas centradas | BYPASS + OS derecha
-    undoBtn.setBounds(S(102.0f), S(7.0f), S(26.0f), S(26.0f));
-    redoBtn.setBounds(S(132.0f), S(7.0f), S(26.0f), S(26.0f));
-    slotABtn.setBounds(S(164.0f), S(7.0f), S(28.0f), S(26.0f));
-    slotBBtn.setBounds(S(196.0f), S(7.0f), S(28.0f), S(26.0f));
+    // FILA 1: Logo izquierda | Deshacer/Rehacer (separados del logo) + A/B | 5 Pestanas | BYPASS + OS
+    undoBtn.setBounds(S(126.0f), S(7.0f), S(26.0f), S(26.0f));
+    redoBtn.setBounds(S(156.0f), S(7.0f), S(26.0f), S(26.0f));
+    slotABtn.setBounds(S(190.0f), S(7.0f), S(28.0f), S(26.0f));
+    slotBBtn.setBounds(S(222.0f), S(7.0f), S(28.0f), S(26.0f));
 
     int tabW = S(96.0f);
-    int startX = (getWidth() - tabW * 5) / 2 + S(24.0f);
+    int startX = (getWidth() - tabW * 5) / 2 + S(32.0f);
     for (int i = 0; i < 5; ++i)
         tabButtons[i].setBounds(startX + i * tabW + S(3.0f), S(6.0f), tabW - S(6.0f), S(36.0f));
 

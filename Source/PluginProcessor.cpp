@@ -268,7 +268,7 @@ void RioaudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
 
     irLoader.process(buffer, irParamsA, irParamsB, cabBypassed);
 
-    // 4. EQ Gráfico de 9 Bandas + HPF/LPF + Frecuencias ajustables
+    // 4. EQ Grnfico de 9 Bandas + HPF/LPF + Frecuencias ajustables
     GraphicEqEngine::Params eqParams;
     eqParams.enabled = apvts.getRawParameterValue(ParamIDs::eqEnabled)->load() > 0.5f;
     eqParams.hpfHz   = apvts.getRawParameterValue(ParamIDs::eqHpfFreq)->load();

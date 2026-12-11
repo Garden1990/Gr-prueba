@@ -200,7 +200,7 @@ private:
         juce::TextButton prevBtn { "<" };
         juce::TextButton nextBtn { ">" };
         juce::ComboBox combo;
-        juce::ToggleButton phaseBtn { juce::String::fromUTF8("Invertir Fase (Ø)") };
+        juce::ToggleButton phaseBtn { "Invertir Fase (180)" };
 
         juce::Slider levelSlider, panSlider, hpfSlider, lpfSlider, alignSlider;
         juce::Label levelLabel, panLabel, hpfLabel, lpfLabel, alignLabel;
@@ -564,7 +564,7 @@ private:
             bindSlider(slots[i].hpfSlider,   tag + " HPF: Filtro pasa-altos para limpiar subgraves embarrados.");
             bindSlider(slots[i].lpfSlider,   tag + " LPF: Filtro pasa-bajos para domar agudos asperos o fizz.");
             bindSlider(slots[i].alignSlider, tag + " ALIGN: Micro-retardo (0-20 ms) para alinear fase entre ambos micros.");
-            bindComp(slots[i].phaseBtn,    tag + " Invertir Fase (Ø): Invierte la polaridad 180 grados.");
+            bindComp(slots[i].phaseBtn,    tag + " Invertir Fase (180): Invierte la polaridad 180 grados.");
         }
     }
 
