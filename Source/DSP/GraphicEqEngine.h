@@ -47,7 +47,30 @@ public:
         if (chCount == 0 || numSamples == 0)
             return;
 
-        updateCoefficients(p);
+        bool needUpdate = (std::abs(sampleRate - lastCoeffSr) > 0.5)
+            || (std::abs(p.hpfHz - lastHpf) > 0.05f)
+            || (std::abs(p.lpfHz - lastLpf) > 0.5f);
+        if (!needUpdate)
+        {
+            for (int b = 0; b < numBands; ++b)
+            {
+                if (std::abs(p.gainsDb[b] - lastGains[b]) > 0.01f
+                    || std::abs(p.freqsHz[b] - lastFreqs[b]) > 0.25f)
+                {
+                    needUpdate = true;
+                    break;
+                }
+            }
+        }
+        if (needUpdate)
+        {
+            updateCoefficients(p);
+            lastCoeffSr = sampleRate;
+            lastHpf = p.hpfHz;
+            lastLpf = p.lpfHz;
+            lastGains = p.gainsDb;
+            lastFreqs = p.freqsHz;
+        }
 
         const bool runHpf = p.hpfHz > 21.0f;
         const bool runLpf = p.lpfHz < 19900.0f;
@@ -175,6 +198,10 @@ private:
     }
 
     double sampleRate = 44100.0;
+    double lastCoeffSr = 0.0;
+    float lastHpf = -999.0f, lastLpf = -999.0f;
+    std::array<float, numBands> lastGains {};
+    std::array<float, numBands> lastFreqs {};
     juce::dsp::IIR::Filter<float> hpf[2], lpf[2];
     juce::dsp::IIR::Filter<float> bands[2][numBands];
 };

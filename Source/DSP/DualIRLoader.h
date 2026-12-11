@@ -2,6 +2,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <vector>
+#include <unordered_map>
 #include <cmath>
 
 class DualIRLoader
@@ -32,27 +33,36 @@ public:
     void prepare(const juce::dsp::ProcessSpec& spec)
     {
         sampleRate = spec.sampleRate > 0.0 ? spec.sampleRate : 44100.0;
-        convA.prepare(spec);
-        convB.prepare(spec);
+        blockSize = juce::jmax(32, (int)spec.maximumBlockSize);
+        numChans = juce::jmax(1, (int)spec.numChannels);
+        prepared = true;
 
-        hpfA.prepare(spec);
-        lpfA.prepare(spec);
-        hpfB.prepare(spec);
-        lpfB.prepare(spec);
+        juce::dsp::ProcessSpec convSpec;
+        convSpec.sampleRate = sampleRate;
+        convSpec.maximumBlockSize = (juce::uint32)juce::jmax(512, blockSize * 4);
+        convSpec.numChannels = (juce::uint32)juce::jmax(2, numChans);
+
+        convA.prepare(convSpec);
+        convB.prepare(convSpec);
+
+        hpfA.prepare(convSpec);
+        lpfA.prepare(convSpec);
+        hpfB.prepare(convSpec);
+        lpfB.prepare(convSpec);
 
         hpfA.setType(juce::dsp::StateVariableTPTFilterType::highpass);
         lpfA.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
         hpfB.setType(juce::dsp::StateVariableTPTFilterType::highpass);
         lpfB.setType(juce::dsp::StateVariableTPTFilterType::lowpass);
 
-        delayA.prepare(spec);
-        delayB.prepare(spec);
+        delayA.prepare(convSpec);
+        delayB.prepare(convSpec);
         delayA.setMaximumDelayInSamples((int)(sampleRate * 0.05) + 64);
         delayB.setMaximumDelayInSamples((int)(sampleRate * 0.05) + 64);
 
-        const int safeBlockSize = juce::jmax(512, (int)spec.maximumBlockSize * 2);
-        bufA.setSize((int)spec.numChannels, safeBlockSize);
-        bufB.setSize((int)spec.numChannels, safeBlockSize);
+        const int safeBlockSize = juce::jmax(512, blockSize * 4);
+        bufA.setSize(juce::jmax(2, numChans), safeBlockSize);
+        bufB.setSize(juce::jmax(2, numChans), safeBlockSize);
     }
 
     void reset()
@@ -67,18 +77,31 @@ public:
         delayB.reset();
     }
 
+    void ensureConvPrepared(juce::dsp::Convolution& conv)
+    {
+        if (!prepared)
+        {
+            juce::dsp::ProcessSpec defaultSpec;
+            defaultSpec.sampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
+            defaultSpec.maximumBlockSize = (juce::uint32)juce::jmax(512, blockSize * 2);
+            defaultSpec.numChannels = (juce::uint32)juce::jmax(2, numChans);
+            conv.prepare(defaultSpec);
+        }
+    }
+
     void loadIR_A(const juce::File& file)
     {
         if (file.existsAsFile())
         {
             currentFileA = file;
+            ensureConvPrepared(convA);
             convA.loadImpulseResponse(file,
                 juce::dsp::Convolution::Stereo::yes,
                 juce::dsp::Convolution::Trim::yes,
                 0,
                 juce::dsp::Convolution::Normalise::yes);
             loadedA = true;
-            analyzeIRFile(file, infoA);
+            loadCachedOrAnalyze(file, infoA);
         }
         else
         {
@@ -93,13 +116,14 @@ public:
         if (file.existsAsFile())
         {
             currentFileB = file;
+            ensureConvPrepared(convB);
             convB.loadImpulseResponse(file,
                 juce::dsp::Convolution::Stereo::yes,
                 juce::dsp::Convolution::Trim::yes,
                 0,
                 juce::dsp::Convolution::Normalise::yes);
             loadedB = true;
-            analyzeIRFile(file, infoB);
+            loadCachedOrAnalyze(file, infoB);
         }
         else
         {
@@ -124,6 +148,8 @@ public:
         if (!runA && !runB)
             return;
 
+        const float dualBlendGain = (runA && runB) ? 0.70710678f : 1.0f;
+
         if (bufA.getNumSamples() < numSamples || bufA.getNumChannels() < numChannels)
         {
             bufA.setSize(numChannels, numSamples, false, false, true);
@@ -143,14 +169,15 @@ public:
             lpfA.setCutoffFrequency(juce::jlimit(3000.0f, 20000.0f, pA.lpfHz));
             delayA.setDelay(juce::jlimit(0.0f, (float)(sampleRate * 0.045), (float)(pA.alignMs * 0.001 * sampleRate)));
 
-            juce::dsp::AudioBlock<float> blockA(bufA.getArrayOfWritePointers(), (size_t)numChannels, (size_t)numSamples);
+            juce::dsp::AudioBlock<float> fullBlockA(bufA);
+            auto blockA = fullBlockA.getSubBlock(0, (size_t)numSamples);
             juce::dsp::ProcessContextReplacing<float> ctxA(blockA);
             convA.process(ctxA);
             hpfA.process(ctxA);
             lpfA.process(ctxA);
             delayA.process(ctxA);
 
-            applySlotMix(bufA, buffer, pA.gainDb, pA.pan, pA.invertPhase, numChannels, numSamples);
+            applySlotMix(bufA, buffer, pA.gainDb, pA.pan, pA.invertPhase, numChannels, numSamples, dualBlendGain);
         }
 
         if (runB)
@@ -159,14 +186,15 @@ public:
             lpfB.setCutoffFrequency(juce::jlimit(3000.0f, 20000.0f, pB.lpfHz));
             delayB.setDelay(juce::jlimit(0.0f, (float)(sampleRate * 0.045), (float)(pB.alignMs * 0.001 * sampleRate)));
 
-            juce::dsp::AudioBlock<float> blockB(bufB.getArrayOfWritePointers(), (size_t)numChannels, (size_t)numSamples);
+            juce::dsp::AudioBlock<float> fullBlockB(bufB);
+            auto blockB = fullBlockB.getSubBlock(0, (size_t)numSamples);
             juce::dsp::ProcessContextReplacing<float> ctxB(blockB);
             convB.process(ctxB);
             hpfB.process(ctxB);
             lpfB.process(ctxB);
             delayB.process(ctxB);
 
-            applySlotMix(bufB, buffer, pB.gainDb, pB.pan, pB.invertPhase, numChannels, numSamples);
+            applySlotMix(bufB, buffer, pB.gainDb, pB.pan, pB.invertPhase, numChannels, numSamples, dualBlendGain);
         }
     }
 
@@ -178,6 +206,23 @@ public:
     IRSlotInfo getSlotInfoB() const { return infoB; }
 
 private:
+    void loadCachedOrAnalyze(const juce::File& file, IRSlotInfo& outInfo)
+    {
+        const juce::String key = file.getFullPathName()
+            + "|" + juce::String(file.getSize())
+            + "|" + juce::String(file.getLastModificationTime().toMilliseconds());
+        std::string stdKey = key.toStdString();
+        auto it = analysisCache.find(stdKey);
+        if (it != analysisCache.end())
+        {
+            outInfo = it->second;
+            return;
+        }
+        analyzeIRFile(file, outInfo);
+        if (outInfo.loaded)
+            analysisCache[stdKey] = outInfo;
+    }
+
     static void analyzeIRFile(const juce::File& file, IRSlotInfo& outInfo)
     {
         outInfo = IRSlotInfo{};
@@ -245,9 +290,9 @@ private:
 
     void applySlotMix(const juce::AudioBuffer<float>& src, juce::AudioBuffer<float>& dst,
                       float gainDb, float pan, bool invertPhase,
-                      int numChannels, int numSamples)
+                      int numChannels, int numSamples, float extraGain = 1.0f)
     {
-        const float linGain = juce::Decibels::decibelsToGain(gainDb) * (invertPhase ? -1.0f : 1.0f);
+        const float linGain = juce::Decibels::decibelsToGain(gainDb) * extraGain * (invertPhase ? -1.0f : 1.0f);
         const float leftGain  = linGain * std::cos((pan + 1.0f) * juce::MathConstants<float>::pi * 0.25f);
         const float rightGain = linGain * std::sin((pan + 1.0f) * juce::MathConstants<float>::pi * 0.25f);
 
@@ -263,6 +308,9 @@ private:
     }
 
     double sampleRate = 44100.0;
+    int blockSize = 512;
+    int numChans = 2;
+    bool prepared = false;
     juce::dsp::Convolution convA;
     juce::dsp::Convolution convB;
     juce::dsp::StateVariableTPTFilter<float> hpfA, lpfA, hpfB, lpfB;
@@ -272,4 +320,5 @@ private:
     bool loadedA = false;
     bool loadedB = false;
     IRSlotInfo infoA, infoB;
+    std::unordered_map<std::string, IRSlotInfo> analysisCache;
 };

@@ -41,7 +41,7 @@ public:
     {
         baseSampleRate = spec.sampleRate > 0.0 ? spec.sampleRate : 44100.0;
         numChannels = juce::jmax(1, (int)spec.numChannels);
-        maxBlockSize = juce::jmax(64, (int)spec.maximumBlockSize);
+        maxBlockSize = juce::jmax(32, (int)spec.maximumBlockSize);
 
         for (int i = 0; i < 3; ++i)
             oversamplers[i].reset();
@@ -133,9 +133,35 @@ public:
         const float smExtra1   = extra1Smoothed.skip(numSamples);
         const float smExtra2   = extra2Smoothed.skip(numSamples);
 
-        updateVoicingAndEQ(p.model, p.switch1, p.switch2,
-                           smBass, smMid, smTreble, smPresence, smDepth,
-                           smExtra1, smExtra2, activeOsRate);
+        const bool eqChanged = (p.model != lastModel)
+            || (p.switch1 != lastSw1)
+            || (p.switch2 != lastSw2)
+            || (std::abs(activeOsRate - lastOsRate) > 0.5)
+            || (std::abs(smBass - lastBass) > 0.01f)
+            || (std::abs(smMid - lastMid) > 0.01f)
+            || (std::abs(smTreble - lastTreble) > 0.01f)
+            || (std::abs(smPresence - lastPresence) > 0.01f)
+            || (std::abs(smDepth - lastDepth) > 0.01f)
+            || (std::abs(smExtra1 - lastExtra1) > 0.01f)
+            || (std::abs(smExtra2 - lastExtra2) > 0.01f);
+
+        if (eqChanged)
+        {
+            updateVoicingAndEQ(p.model, p.switch1, p.switch2,
+                               smBass, smMid, smTreble, smPresence, smDepth,
+                               smExtra1, smExtra2, activeOsRate);
+            lastModel = p.model;
+            lastSw1 = p.switch1;
+            lastSw2 = p.switch2;
+            lastOsRate = activeOsRate;
+            lastBass = smBass;
+            lastMid = smMid;
+            lastTreble = smTreble;
+            lastPresence = smPresence;
+            lastDepth = smDepth;
+            lastExtra1 = smExtra1;
+            lastExtra2 = smExtra2;
+        }
 
         juce::dsp::AudioBlock<float> inputBlock(buffer);
         auto osBlock = oversamplers[idx]->processSamplesUp(inputBlock);
@@ -423,6 +449,10 @@ private:
     int lastModel = -1;
     bool lastSw1 = false;
     bool lastSw2 = false;
+    double lastOsRate = 0.0;
+    float lastBass = -999.0f, lastMid = -999.0f, lastTreble = -999.0f;
+    float lastPresence = -999.0f, lastDepth = -999.0f;
+    float lastExtra1 = -999.0f, lastExtra2 = -999.0f;
 
     std::unique_ptr<juce::dsp::Oversampling<float>> oversamplers[3];
 

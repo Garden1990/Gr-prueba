@@ -47,7 +47,7 @@ void RioaudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 
     juce::dsp::ProcessSpec spec;
     spec.sampleRate = sampleRate;
-    spec.maximumBlockSize = (juce::uint32)juce::jmax(64, samplesPerBlock);
+    spec.maximumBlockSize = (juce::uint32)juce::jmax(32, samplesPerBlock);
     spec.numChannels = (juce::uint32)getTotalNumOutputChannels();
 
     preFxEngine.prepare(spec);
@@ -56,7 +56,13 @@ void RioaudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     eqEngine.prepare(spec);
     postFxEngine.prepare(spec);
 
-    ensureDefaultIRLoaded();
+    if (irLoader.getCurrentFileA().existsAsFile())
+        loadIRSlotA(irLoader.getCurrentFileA());
+    else
+        ensureDefaultIRLoaded();
+
+    if (irLoader.getCurrentFileB().existsAsFile())
+        loadIRSlotB(irLoader.getCurrentFileB());
 }
 
 void RioaudioProcessor::releaseResources()
@@ -429,6 +435,8 @@ void RioaudioProcessor::rescanIRFolder()
         for (const auto& f : userFiles)
             availableIRFiles.addIfNotAlreadyThere(f);
     }
+
+    ensureDefaultIRLoaded();
 }
 
 void RioaudioProcessor::ensureDefaultIRLoaded()
