@@ -211,7 +211,7 @@ RioaudioEditor::RioaudioEditor(RioaudioProcessor& p)
     graphicEqView.onAutoMatchRequested = [this]
     {
         processor.applyAutoMatchEq();
-        setHoverDescription("AUTO-MATCH aplicado: curva equilibrada de guitarra calculada sobre tu señal.");
+        setHoverDescription("AUTO-MATCH aplicado: curva equilibrada de guitarra calculada sobre tu senal.");
     };
     addAndMakeVisible(postFxView);
 
@@ -377,6 +377,7 @@ void RioaudioEditor::timerCallback()
     }
 
     ampView.setInputDriveLevel(processor.getPreAmpLevel());
+    preFxView.setGainReductionDb(processor.getCompressorGainReductionDb());
 
     const bool st = processor.apvts.getRawParameterValue(ParamIDs::inputStereo)->load() > 0.5f;
     if (inputModeBtn.getToggleState() != st)
@@ -552,8 +553,8 @@ void RioaudioEditor::paint(juce::Graphics& g)
     const float scale = (float)getWidth() / (float)baseWidth;
     SuiteLookAndFeel::drawPluginBackground(g, getLocalBounds());
 
-    const int row1H = juce::roundToInt(40.0f * scale);
-    const int topH  = juce::roundToInt(126.0f * scale);
+    const int row1H = juce::roundToInt(42.0f * scale);
+    const int topH  = juce::roundToInt(132.0f * scale);
 
     g.setColour(juce::Colour(0xff090c14).withAlpha(0.88f));
     g.fillRect(0, 0, getWidth(), row1H);
@@ -631,8 +632,8 @@ void RioaudioEditor::resized()
     const float s = (float)getWidth() / (float)baseWidth;
     auto S = [s](float v) { return juce::roundToInt(v * s); };
 
-    const int row1H = S(40.0f);
-    const int topH  = S(126.0f);
+    const int row1H = S(42.0f);
+    const int topH  = S(132.0f);
     const int bottomH = S(42.0f);
 
     // FILA 1: Logo izquierda | A/B | 5 Pestanas centradas | BYPASS + OS derecha

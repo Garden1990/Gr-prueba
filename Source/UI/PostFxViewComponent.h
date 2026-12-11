@@ -496,14 +496,14 @@ private:
         bindSlider(delayToneSlider, "DELAY TONE: Filtra el brillo de las repeticiones.");
         bindSlider(delayModSlider,  "TAPE MOD: Modulacion organica estilo cinta.");
         bindSlider(delayDuckSlider, "DUCKING: Atenua el delay mientras tocas para mantener claridad.");
-        bindSlider(delayMixSlider,  "DELAY MIX: Mezcla de repeticiones con la señal directa.");
+        bindSlider(delayMixSlider,  "DELAY MIX: Mezcla de repeticiones con la senal directa.");
 
         bindComp(reverbTypeCombo,    "REVERB TYPE: Plate, Hall, Room o Ambient.");
         bindSlider(revDecaySlider,   "DECAY: Duracion de la cola de reverberacion.");
         bindSlider(revPreSlider,     "PRE-DELAY: Retardo inicial antes de la cola (ms).");
         bindSlider(revDampSlider,    "REVERB TONE: Brillo o calidez de la cola.");
         bindSlider(revModSlider,     "REVERB MOD: Modulacion interna estilo Lexicon.");
-        bindSlider(revShimmerSlider, "SHIMMER: Añade armonico de octava aguda en la cola.");
+        bindSlider(revShimmerSlider, "SHIMMER: Anade armonico de octava aguda en la cola.");
         bindSlider(revMixSlider,     "REVERB MIX: Nivel de mezcla de la reverberacion.");
 
         bindComp(chorusModeCombo,   "CHORUS MODE: CE-2 Classic, Dimension I/II o Tri-Chorus.");

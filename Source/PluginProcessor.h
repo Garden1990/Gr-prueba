@@ -65,6 +65,7 @@ public:
     float getOutputLevel() const noexcept { return outputLevel.load(std::memory_order_relaxed); }
     float getPreAmpLevel() const noexcept { return preAmpLevel.load(std::memory_order_relaxed); }
     float getDetectedPitchHz() const noexcept { return detectedPitchHz.load(std::memory_order_relaxed); }
+    float getCompressorGainReductionDb() const noexcept { return preFxEngine.getGainReductionDb(); }
     void applyAutoMatchEq();
 
     juce::AudioProcessorValueTreeState apvts;

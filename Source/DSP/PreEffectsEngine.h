@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_dsp/juce_dsp.h>
+#include <atomic>
 #include <cmath>
 
 class PreEffectsEngine
@@ -51,6 +52,7 @@ public:
         gateGain = 1.0f;
         gateHoldCounter = 0;
         compEnv = 0.0f;
+        gainReductionDb.store(0.0f, std::memory_order_relaxed);
 
         for (int ch = 0; ch < 2; ++ch)
         {
@@ -137,6 +139,7 @@ public:
         }
 
         // 2. COMPRESSOR (Soft-knee + mezcla paralela)
+        float maxBlockGrDb = 0.0f;
         if (p.compOn)
         {
             const float amt = p.compAmount / 10.0f;
@@ -176,6 +179,9 @@ public:
                 }
 
                 const float g = juce::Decibels::decibelsToGain(gainRedDb) * makeup;
+                if (gainRedDb < maxBlockGrDb)
+                    maxBlockGrDb = gainRedDb;
+
                 for (int ch = 0; ch < chCount; ++ch)
                 {
                     const float dry = buffer.getSample(ch, i);
@@ -183,6 +189,14 @@ public:
                     buffer.setSample(ch, i, dry * (1.0f - mix) + wet * mix);
                 }
             }
+            const float prevGr = gainReductionDb.load(std::memory_order_relaxed);
+            const float nextGr = (maxBlockGrDb < prevGr) ? maxBlockGrDb : prevGr * 0.82f;
+            gainReductionDb.store(nextGr, std::memory_order_relaxed);
+        }
+        else
+        {
+            const float prevGr = gainReductionDb.load(std::memory_order_relaxed);
+            gainReductionDb.store(prevGr * 0.75f, std::memory_order_relaxed);
         }
 
         // 3. CLASSIC TS (Soft-clipping asimétrico + DC block)
@@ -257,6 +271,9 @@ public:
         }
     }
 
+public:
+    float getGainReductionDb() const noexcept { return gainReductionDb.load(std::memory_order_relaxed); }
+
 private:
     void updateFilters(const Params& p)
     {
@@ -314,6 +331,7 @@ private:
     float gateGain = 1.0f;
     int gateHoldCounter = 0;
     float compEnv = 0.0f;
+    std::atomic<float> gainReductionDb { 0.0f };
 
     juce::dsp::IIR::Filter<float> gateSidechainHpf[2];
     juce::dsp::IIR::Filter<float> tsPreHpf[2], tsMidHump[2], tsToneLpf[2], tsDcBlock[2];

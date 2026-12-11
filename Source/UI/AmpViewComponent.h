@@ -396,7 +396,7 @@ private:
                          juce::Colour(0xff1d1914), juce::Colour(0xffe6cca3), juce::Colour(0xfffaf3e8),
                          juce::Colour(0xffeab308), juce::Colour(0xff26211b), juce::Colour(0xff22c55e),
                          "BRIGHT", "DRIVE", "PRESENCE", "WARMTH", "SUSTAIN",
-                         "Añade ataque y claridad en las frecuencias altas.",
+                         "Anade ataque y claridad en las frecuencias altas.",
                          "Activa mayor saturacion cremosa para solos y crunch denso.",
                          "Define el filo y la presencia final de potencia.",
                          "Aporta calidez en graves medios sin perder definicion.",
@@ -427,7 +427,7 @@ private:
                          juce::Colour(0xff2563eb), juce::Colour(0xff1e232b), juce::Colour(0xff38bdf8),
                          "TIGHT", "CH4 BOOST", "PRESENCE", "FOCUS", "LOW END",
                          "Controla y aprieta el grave para mantener precision en riffs.",
-                         "Añade extra de ganancia y mordida en el canal de alta saturacion.",
+                         "Anade extra de ganancia y mordida en el canal de alta saturacion.",
                          "Ajusta la claridad y definicion de agudos de potencia.",
                          "Enfoca los medios para destacar en la mezcla.",
                          "Ajusta la profundidad y firmeza de los graves." };

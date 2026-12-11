@@ -2,6 +2,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "../Parameters/ParameterIDs.h"
 #include "CustomLookAndFeel.h"
+#include <cmath>
 
 class PreFxViewComponent : public juce::Component,
                            private juce::AudioProcessorValueTreeState::Listener
@@ -110,6 +111,17 @@ public:
         klonBassAtt   = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, ParamIDs::klonBass, klonBassSlider);
 
         installHoverHelp();
+    }
+
+    void setGainReductionDb(float grDb)
+    {
+        const float clamped = juce::jlimit(-24.0f, 0.0f, grDb);
+        if (std::abs(clamped - compGainReductionDb) > 0.1f)
+        {
+            compGainReductionDb = clamped;
+            auto b = getPedalRect(1);
+            repaint(b.getX() - 4, b.getY() - 4, b.getWidth() + 8, b.getHeight() + 8);
+        }
     }
 
     ~PreFxViewComponent() override
@@ -229,6 +241,9 @@ public:
             auto box = getPedalRect(i).toFloat();
             drawStompbox(g, box, styles[i], onStates[i], hoveredFootswitch == i, s);
 
+            if (i == 1)
+                drawCompressorGrMeter(g, box, onStates[1], s);
+
             if (i < 4)
             {
                 auto nextBox = getPedalRect(i + 1).toFloat();
@@ -269,26 +284,26 @@ public:
             cfgKnobLayout(gateRelSlider,    gateRelLabel,    row.reduced(2));
         }
 
-        // PEDAL 1: DYNA COMP (3 filas compactas)
+        // PEDAL 1: DYNA COMP (3 filas + barra GR horizontal)
         {
             auto b = getPedalRect(1);
-            auto inner = b.reduced(juce::roundToInt(10.0f * s), juce::roundToInt(10.0f * s));
-            inner.removeFromTop(juce::roundToInt(46.0f * s));
+            auto inner = b.reduced(juce::roundToInt(8.0f * s), juce::roundToInt(8.0f * s));
+            inner.removeFromTop(juce::roundToInt(42.0f * s));
             inner.removeFromBottom(juce::roundToInt(72.0f * s));
 
             const int rowH = inner.getHeight() / 3;
             auto row1 = inner.removeFromTop(rowH);
             int halfW = row1.getWidth() / 2;
-            cfgKnobLayout(compAmtSlider, compAmtLabel, row1.removeFromLeft(halfW).reduced(2));
-            cfgKnobLayout(compLvlSlider, compLvlLabel, row1.reduced(2));
+            cfgKnobLayout(compAmtSlider, compAmtLabel, row1.removeFromLeft(halfW).reduced(1));
+            cfgKnobLayout(compLvlSlider, compLvlLabel, row1.reduced(1));
 
             auto row2 = inner.removeFromTop(rowH);
-            cfgKnobLayout(compAttSlider, compAttLabel, row2.removeFromLeft(halfW).reduced(2));
-            cfgKnobLayout(compRelSlider, compRelLabel, row2.reduced(2));
+            cfgKnobLayout(compAttSlider, compAttLabel, row2.removeFromLeft(halfW).reduced(1));
+            cfgKnobLayout(compRelSlider, compRelLabel, row2.reduced(1));
 
             auto row3 = inner;
-            cfgKnobLayout(compMixSlider, compMixLabel, row3.removeFromLeft(halfW).reduced(2));
-            compSnappyBtn.setBounds(row3.reduced(4, juce::roundToInt(18.0f * s)));
+            cfgKnobLayout(compMixSlider, compMixLabel, row3.removeFromLeft(halfW).reduced(1));
+            compSnappyBtn.setBounds(row3.reduced(3, juce::roundToInt(16.0f * s)));
         }
 
         // PEDAL 2: CLASSIC TS (2 filas amplias)
@@ -379,6 +394,27 @@ private:
             if (getFootswitchHitRect(i).contains(pt))
                 return i;
         return -1;
+    }
+
+    void drawCompressorGrMeter(juce::Graphics& g, juce::Rectangle<float> box, bool isCompOn, float s) const
+    {
+        auto bar = juce::Rectangle<float>(box.getX() + 18.0f * s, box.getBottom() - 82.0f * s,
+                                         box.getWidth() - 36.0f * s, 9.0f * s);
+        g.setColour(juce::Colour(0xff0b0f19).withAlpha(0.85f));
+        g.fillRoundedRectangle(bar, 4.0f * s);
+        g.setColour(juce::Colours::white.withAlpha(0.22f));
+        g.drawRoundedRectangle(bar, 4.0f * s, 1.0f);
+
+        const float grAbs = isCompOn ? juce::jlimit(0.0f, 18.0f, -compGainReductionDb) : 0.0f;
+        const float norm = grAbs / 18.0f;
+        if (norm > 0.01f)
+        {
+            const float fillW = (bar.getWidth() - 4.0f * s) * norm;
+            juce::Colour col = (grAbs > 10.0f) ? juce::Colour(0xfff59e0b) : juce::Colour(0xff38bdf8);
+            g.setColour(col);
+            g.fillRoundedRectangle(bar.getRight() - 2.0f * s - fillW, bar.getY() + 2.0f * s,
+                                   fillW, bar.getHeight() - 4.0f * s, 2.5f * s);
+        }
     }
 
     template <typename StyleT>
@@ -482,7 +518,7 @@ private:
         bindSlider(compLvlSlider,    "OUTPUT: Ajusta el nivel de salida del compresor.");
         bindSlider(compAttSlider,    "ATTACK: Tiempo de respuesta inicial del compresor (ms).");
         bindSlider(compRelSlider,    "RELEASE: Tiempo de recuperacion de ganancia del compresor (ms).");
-        bindSlider(compMixSlider,    "MIX: Mezcla paralela entre señal seca y comprimida (0-100%).");
+        bindSlider(compMixSlider,    "MIX: Mezcla paralela entre senal seca y comprimida (0-100%).");
         bindComp(compSnappyBtn,      "SNAPPY: Fuerza ataque rapido percusivo.");
 
         bindSlider(tsDriveSlider,    "TS DRIVE: Cantidad de saturacion del overdrive.");
@@ -495,13 +531,14 @@ private:
         bindSlider(precMidSlider,    "PRECISION MID: Realza o recorta los medios del Precision Drive.");
         bindSlider(precAttackKnob,   "ATTACK (1-6): Selector rotatorio de 6 modos de recorte de graves.");
 
-        bindSlider(klonGainSlider,   "KLON GAIN: Mezcla progresivamente la señal saturada con la señal limpia.");
+        bindSlider(klonGainSlider,   "KLON GAIN: Mezcla progresivamente la senal saturada con la senal limpia.");
         bindSlider(klonTrebleSlider, "KLON TREBLE: Realza o suaviza los agudos sin perder cuerpo.");
         bindSlider(klonOutputSlider, "KLON OUTPUT: Nivel de salida hacia el amplificador.");
         bindSlider(klonBassSlider,   "KLON BASS: Ajusta el cuerpo grave del Klon Centaur.");
     }
 
     juce::AudioProcessorValueTreeState& apvts;
+    float compGainReductionDb = 0.0f;
     std::function<void(const juce::String&)> hoverCallback;
     std::vector<std::unique_ptr<HoverHelpBinder>> hoverBinders;
     int hoveredFootswitch = -1;
