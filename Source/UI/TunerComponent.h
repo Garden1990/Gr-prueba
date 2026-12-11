@@ -91,8 +91,8 @@ public:
 
         g.setColour(juce::Colour(0xff94a3b8));
         g.setFont(juce::FontOptions(12.5f, juce::Font::bold));
-        g.drawText("AFINADOR CROMATICO  |  A4 = " + juce::String(a4RefHz, 1) + " Hz",
-                   juce::Rectangle<float>(card.getX() + 18.0f, card.getY() + 12.0f, 230.0f, 24.0f).toNearestInt(),
+        g.drawText("AFINADOR  |  A4 = " + juce::String(a4RefHz, 1) + " Hz",
+                   juce::Rectangle<float>(card.getX() + 18.0f, card.getY() + 12.0f, 260.0f, 24.0f).toNearestInt(),
                    juce::Justification::centredLeft);
 
         juce::String sigStatus = "SIN SENAL";

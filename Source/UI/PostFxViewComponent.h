@@ -255,15 +255,17 @@ public:
         const float s = (float)getWidth() / 1060.0f;
         const float labelFont = juce::jlimit(8.5f, 15.0f, 10.2f * s);
 
-        const int uniformPostKnob = juce::roundToInt(54.0f * s);
+        const int targetPostKnob = juce::roundToInt(60.0f * s);
         auto cfgKnobLayout = [&](juce::Slider& sl, juce::Label& lb, juce::Rectangle<int> slot)
         {
+            auto box = slot.withSizeKeepingCentre(juce::jmin(slot.getWidth(), targetPostKnob + juce::roundToInt(8.0f * s)),
+                                                  juce::jmin(slot.getHeight(), targetPostKnob + juce::roundToInt(16.0f * s)));
             lb.setFont(juce::FontOptions(labelFont, juce::Font::bold));
-            lb.setBounds(slot.removeFromTop(juce::roundToInt(15.0f * s)));
-            const int side = juce::jmin(uniformPostKnob,
-                                        juce::jmin(slot.getWidth() - juce::roundToInt(14.0f * s),
-                                                   slot.getHeight() - juce::roundToInt(10.0f * s)));
-            sl.setBounds(slot.withSizeKeepingCentre(juce::jmax(28, side), juce::jmax(28, side)));
+            lb.setBounds(box.removeFromTop(juce::roundToInt(13.0f * s)));
+            const int side = juce::jmin(targetPostKnob,
+                                        juce::jmin(box.getWidth() - juce::roundToInt(2.0f * s),
+                                                   box.getHeight() - juce::roundToInt(1.0f * s)));
+            sl.setBounds(box.withSizeKeepingCentre(juce::jmax(30, side), juce::jmax(30, side)));
         };
 
         // PEDAL 0: DELAY
@@ -411,10 +413,10 @@ private:
         SuiteLookAndFeel::drawScrew(g, box.getX() + scrOff,     box.getBottom() - scrOff, scrR);
         SuiteLookAndFeel::drawScrew(g, box.getRight() - scrOff, box.getBottom() - scrOff, scrR);
 
-        // Titulo grande y moderno
+        // Titulo moderno estilizado para el chasis del pedal
         auto header = box.reduced(12.0f * s, 8.0f * s).removeFromTop(38.0f * s);
         g.setColour(st.titleCol);
-        g.setFont(juce::FontOptions(juce::jlimit(13.5f, 23.0f, 17.5f * s), juce::Font::bold));
+        g.setFont(juce::FontOptions("Segoe UI", juce::jlimit(14.0f, 24.0f, 18.0f * s), juce::Font::bold | juce::Font::italic));
         g.drawText(st.title, header.removeFromTop(22.0f * s).toNearestInt(), juce::Justification::centred);
 
         g.setColour(st.titleCol.withAlpha(0.72f));

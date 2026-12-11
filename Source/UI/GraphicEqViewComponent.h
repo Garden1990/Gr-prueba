@@ -262,8 +262,8 @@ public:
         SuiteLookAndFeel::drawScrew(g, chassis.getX() + scrOff,     chassis.getBottom() - scrOff, scrR);
         SuiteLookAndFeel::drawScrew(g, chassis.getRight() - scrOff, chassis.getBottom() - scrOff, scrR);
 
-        const float ledCx = lpfSlider.getBounds().toFloat().getCentreX();
-        const float ledCy = powerBtn.getBounds().toFloat().getCentreY();
+        const float ledCx = chassis.getRight() - 22.0f * s;
+        const float ledCy = chassis.getBottom() - 20.0f * s;
         SuiteLookAndFeel::drawHardwareLed(g, ledCx, ledCy, 5.5f * s, isOn, juce::Colour(0xffa855f7));
 
         if (!isOn)
