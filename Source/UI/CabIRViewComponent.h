@@ -75,6 +75,7 @@ public:
                              const DualIRLoader::IRSlotInfo& infoA,
                              const DualIRLoader::IRSlotInfo& infoB)
     {
+        rootFolder = folder;
         folderPathLabel.setText("Carpeta: " + folder.getFullPathName(), juce::dontSendNotification);
         allFiles = files;
 
@@ -193,6 +194,15 @@ public:
     }
 
 private:
+    juce::String formatIRDisplayName(const juce::File& f) const
+    {
+        auto base = f.getFileNameWithoutExtension();
+        auto parentName = f.getParentDirectory().getFileName();
+        if (parentName.isNotEmpty() && parentName != "UserIRs" && parentName != "FactoryIRs" && parentName != rootFolder.getFileName())
+            return parentName + " / " + base;
+        return base;
+    }
+
     struct SlotUI
     {
         juce::ToggleButton activeBtn;
@@ -314,7 +324,8 @@ private:
 
         for (const auto& f : allFiles)
         {
-            if (q.isEmpty() || f.getFileNameWithoutExtension().toLowerCase().contains(q))
+            const auto label = formatIRDisplayName(f).toLowerCase();
+            if (q.isEmpty() || label.contains(q))
                 filteredFiles.add(f);
         }
 
@@ -334,9 +345,9 @@ private:
         int matchId = 1;
         for (const auto& f : filteredFiles)
         {
-            const auto name = f.getFileNameWithoutExtension();
+            const auto name = formatIRDisplayName(f);
             sl.combo.addItem(name, id);
-            if (name == prevSelection || name == sl.fallbackName)
+            if (name == prevSelection || f.getFileNameWithoutExtension() == sl.fallbackName)
                 matchId = id;
             ++id;
         }
@@ -580,6 +591,7 @@ private:
     juce::Label folderPathLabel;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassIrAtt;
 
+    juce::File rootFolder;
     juce::Array<juce::File> allFiles;
     juce::Array<juce::File> filteredFiles;
 

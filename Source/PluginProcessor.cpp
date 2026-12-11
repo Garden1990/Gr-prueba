@@ -411,7 +411,7 @@ void RioaudioProcessor::rescanIRFolder()
 {
     availableIRFiles.clear();
 
-    // 1. IRs de serie (Resources/FactoryIRs)
+    // 1. IRs de serie (Resources/FactoryIRs y Resources/UserIRs)
     factoryIrFolder = findBundledFactoryIRsFolder();
     if (factoryIrFolder.isDirectory())
     {
@@ -419,6 +419,21 @@ void RioaudioProcessor::rescanIRFolder()
         factoryFiles.sort();
         for (const auto& f : factoryFiles)
             availableIRFiles.addIfNotAlreadyThere(f);
+    }
+
+    auto exeDir = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+    for (int up = 0; up < 7 && exeDir.isDirectory(); ++up)
+    {
+        juce::File bundledUserIrs = exeDir.getChildFile("Resources").getChildFile("UserIRs");
+        if (bundledUserIrs.isDirectory())
+        {
+            auto bundledUserWavs = bundledUserIrs.findChildFiles(juce::File::findFiles, true, "*.wav");
+            bundledUserWavs.sort();
+            for (const auto& f : bundledUserWavs)
+                availableIRFiles.addIfNotAlreadyThere(f);
+            break;
+        }
+        exeDir = exeDir.getParentDirectory();
     }
 
     // 2. IRs de usuario (Documents/Rioaudio_IRs o carpeta elegida)
