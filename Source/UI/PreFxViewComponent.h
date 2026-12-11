@@ -78,7 +78,7 @@ public:
         // 5. KLON CENTAUR
         const juce::Colour klonText(0xff29140e);
         const juce::Colour klonKnob(0xff4a161b);
-        const juce::Colour klonAccent(0xff7f1d1d);
+        const juce::Colour klonAccent(0xfffbbf24);
         setupKnob(klonGainSlider,   klonGainLabel,   "GAIN",   klonAccent, klonKnob, klonText);
         setupKnob(klonTrebleSlider, klonTrebleLabel, "TREBLE", klonAccent, klonKnob, klonText);
         setupKnob(klonOutputSlider, klonOutputLabel, "OUTPUT", klonAccent, klonKnob, klonText);

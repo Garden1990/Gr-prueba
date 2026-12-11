@@ -19,6 +19,7 @@ public:
 
     void paint(juce::Graphics&) override;
     void resized() override;
+    bool keyPressed(const juce::KeyPress&) override;
 
 private:
     void timerCallback() override;
@@ -35,6 +36,10 @@ private:
     void openAudioSettingsIfStandalone();
     void installGlobalHoverHelp();
     void setHoverDescription(const juce::String& text);
+    void recordUndoSnapshot();
+    void performUndo();
+    void performRedo();
+    void syncUndoRedoButtons();
 
     RioaudioProcessor& processor;
     SuiteLookAndFeel lnf;
@@ -51,10 +56,16 @@ private:
         ModuleTabButton(ModuleTabButton::IconEq,     "EQ 9-BAND"),
         ModuleTabButton(ModuleTabButton::IconPostFx, "POST FX")
     };
+    juce::TextButton undoBtn { juce::CharPointer_UTF8("\xe2\x86\xb6") };
+    juce::TextButton redoBtn { juce::CharPointer_UTF8("\xe2\x86\xb7") };
     juce::TextButton slotABtn { "A" };
     juce::TextButton slotBBtn { "B" };
     juce::TextButton globalBypassBtn { "BYPASS" };
     juce::ValueTree stateSlotA, stateSlotB;
+    std::vector<juce::ValueTree> undoStack;
+    std::vector<juce::ValueTree> redoStack;
+    bool applyingHistoryState = false;
+    juce::uint32 lastSnapshotMs = 0;
     int activeABSlot = 0;
 
     juce::Label osLabel;

@@ -42,6 +42,16 @@ RioaudioEditor::RioaudioEditor(RioaudioProcessor& p)
         addAndMakeVisible(tabButtons[i]);
     }
 
+    // Historial Deshacer / Rehacer (Ctrl+Z / Ctrl+Y o flechas)
+    undoBtn.setTooltip("Deshacer cambio (Ctrl+Z)");
+    redoBtn.setTooltip("Rehacer cambio (Ctrl+Y / Ctrl+Shift+Z)");
+    undoBtn.onClick = [this] { performUndo(); };
+    redoBtn.onClick = [this] { performRedo(); };
+    addAndMakeVisible(undoBtn);
+    addAndMakeVisible(redoBtn);
+    undoStack.push_back(processor.apvts.copyState());
+    syncUndoRedoButtons();
+
     // Comparador A/B + Bypass Global
     slotABtn.setClickingTogglesState(false);
     slotBBtn.setClickingTogglesState(false);
@@ -378,6 +388,23 @@ void RioaudioEditor::timerCallback()
 
     ampView.setInputDriveLevel(processor.getPreAmpLevel());
     preFxView.setGainReductionDb(processor.getCompressorGainReductionDb());
+    if (!applyingHistoryState)
+    {
+        const juce::uint32 now = juce::Time::getMillisecondCounter();
+        if (now - lastSnapshotMs >= 350)
+        {
+            auto cur = processor.apvts.copyState();
+            if (undoStack.empty() || !undoStack.back().isEquivalentTo(cur))
+            {
+                undoStack.push_back(cur.createCopy());
+                if (undoStack.size() > 60)
+                    undoStack.erase(undoStack.begin());
+                redoStack.clear();
+                lastSnapshotMs = now;
+                syncUndoRedoButtons();
+            }
+        }
+    }
 
     const bool st = processor.apvts.getRawParameterValue(ParamIDs::inputStereo)->load() > 0.5f;
     if (inputModeBtn.getToggleState() != st)
@@ -385,6 +412,82 @@ void RioaudioEditor::timerCallback()
         inputModeBtn.setToggleState(st, juce::dontSendNotification);
         inputModeBtn.setButtonText(st ? "STEREO" : "MONO");
     }
+}
+
+void RioaudioEditor::recordUndoSnapshot()
+{
+    if (applyingHistoryState)
+        return;
+    auto cur = processor.apvts.copyState();
+    if (undoStack.empty() || !undoStack.back().isEquivalentTo(cur))
+    {
+        undoStack.push_back(cur.createCopy());
+        if (undoStack.size() > 60)
+            undoStack.erase(undoStack.begin());
+        redoStack.clear();
+        syncUndoRedoButtons();
+    }
+}
+
+void RioaudioEditor::performUndo()
+{
+    if (undoStack.size() <= 1)
+        return;
+    auto current = undoStack.back().createCopy();
+    undoStack.pop_back();
+    redoStack.push_back(current);
+    if (redoStack.size() > 60)
+        redoStack.erase(redoStack.begin());
+
+    applyingHistoryState = true;
+    processor.apvts.replaceState(undoStack.back().createCopy());
+    applyingHistoryState = false;
+    syncTabBypassVisuals();
+    syncUndoRedoButtons();
+    setHoverDescription("Deshacer (Ctrl+Z)");
+}
+
+void RioaudioEditor::performRedo()
+{
+    if (redoStack.empty())
+        return;
+    auto target = redoStack.back().createCopy();
+    redoStack.pop_back();
+    undoStack.push_back(target.createCopy());
+
+    applyingHistoryState = true;
+    processor.apvts.replaceState(target);
+    applyingHistoryState = false;
+    syncTabBypassVisuals();
+    syncUndoRedoButtons();
+    setHoverDescription("Rehacer (Ctrl+Y)");
+}
+
+void RioaudioEditor::syncUndoRedoButtons()
+{
+    undoBtn.setEnabled(undoStack.size() > 1);
+    redoBtn.setEnabled(!redoStack.empty());
+}
+
+bool RioaudioEditor::keyPressed(const juce::KeyPress& key)
+{
+    if (key.getModifiers().isCommandDown())
+    {
+        if (key.getTextCharacter() == 'z' || key.getKeyCode() == 'Z')
+        {
+            if (key.getModifiers().isShiftDown())
+                performRedo();
+            else
+                performUndo();
+            return true;
+        }
+        if (key.getTextCharacter() == 'y' || key.getKeyCode() == 'Y')
+        {
+            performRedo();
+            return true;
+        }
+    }
+    return false;
 }
 
 void RioaudioEditor::setHoverDescription(const juce::String& text)
@@ -395,7 +498,7 @@ void RioaudioEditor::setHoverDescription(const juce::String& text)
         if (isBypassed)
             helpDescriptionLabel.setText("RIOAUDIO  |  [GLOBAL BYPASS ACTIVO] Senal limpia directa.", juce::dontSendNotification);
         else
-            helpDescriptionLabel.setText("RIOAUDIO  |  Clic en pestana para ver modulo | Doble clic para activar/desactivar.", juce::dontSendNotification);
+            helpDescriptionLabel.setText("RIOAUDIO  |  Clic en pestana para ver modulo · Doble clic para activar/desactivar.", juce::dontSendNotification);
     }
     else
     {
@@ -412,7 +515,7 @@ void RioaudioEditor::installGlobalHoverHelp()
         helpBinders.push_back(std::move(b));
     };
 
-    addHelp(tabButtons[0], "PRE FX: Clic para abrir pedales previos | Doble clic para activar/desactivar el modulo entero.");
+    addHelp(tabButtons[0], "PRE FX: Clic para abrir pedales previos · Doble clic para activar/desactivar el modulo entero.");
     addHelp(tabButtons[1], "AMPS: Clic para abrir amplificadores · Doble clic para activar/desactivar el bloque de ampli.");
     addHelp(tabButtons[2], "CAB / IR: Clic para abrir cabinas · Doble clic para activar/desactivar la simulacion de altavoz.");
     addHelp(tabButtons[3], "EQ 9-BAND: Clic para abrir ecualizador · Doble clic para activar/desactivar el modulo EQ.");
@@ -636,12 +739,14 @@ void RioaudioEditor::resized()
     const int topH  = S(136.0f);
     const int bottomH = S(42.0f);
 
-    // FILA 1: Logo izquierda | A/B | 5 Pestanas centradas | BYPASS + OS derecha
-    slotABtn.setBounds(S(136.0f), S(7.0f), S(28.0f), S(26.0f));
-    slotBBtn.setBounds(S(168.0f), S(7.0f), S(28.0f), S(26.0f));
+    // FILA 1: Logo izquierda | Deshacer/Rehacer + A/B | 5 Pestanas centradas | BYPASS + OS derecha
+    undoBtn.setBounds(S(102.0f), S(7.0f), S(26.0f), S(26.0f));
+    redoBtn.setBounds(S(132.0f), S(7.0f), S(26.0f), S(26.0f));
+    slotABtn.setBounds(S(164.0f), S(7.0f), S(28.0f), S(26.0f));
+    slotBBtn.setBounds(S(196.0f), S(7.0f), S(28.0f), S(26.0f));
 
     int tabW = S(96.0f);
-    int startX = (getWidth() - tabW * 5) / 2 + S(16.0f);
+    int startX = (getWidth() - tabW * 5) / 2 + S(24.0f);
     for (int i = 0; i < 5; ++i)
         tabButtons[i].setBounds(startX + i * tabW + S(3.0f), S(6.0f), tabW - S(6.0f), S(36.0f));
 

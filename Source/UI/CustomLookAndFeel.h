@@ -141,12 +141,19 @@ public:
         g.strokePath(trackArc, juce::PathStrokeType(strokeW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
         auto accent = slider.findColour(juce::Slider::rotarySliderFillColourId);
+        const bool isDarkAccent = (accent.getBrightness() < 0.36f);
+        auto brightRing = isDarkAccent ? accent.brighter(1.55f).withAlpha(0.95f) : accent.brighter(0.22f);
         if (clampedPos > 0.003f)
         {
+            juce::Path glowArc;
+            glowArc.addCentredArc(cx, cy, arcR, arcR, 0.0f, rotaryStartAngle, toAngle, true);
+            g.setColour(brightRing.withAlpha(0.32f));
+            g.strokePath(glowArc, juce::PathStrokeType(strokeW * 2.1f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
             juce::Path valueArc;
             valueArc.addCentredArc(cx, cy, arcR, arcR, 0.0f, rotaryStartAngle, toAngle, true);
-            g.setColour(accent);
-            g.strokePath(valueArc, juce::PathStrokeType(strokeW * 1.12f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            g.setColour(brightRing);
+            g.strokePath(valueArc, juce::PathStrokeType(strokeW * 1.35f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
 
         const int steps = (int)slider.getProperties().getWithDefault("discreteSteps", 0);

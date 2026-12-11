@@ -70,7 +70,7 @@ public:
         reverbTypeCombo.setScrollWheelEnabled(true);
         addAndMakeVisible(reverbTypeCombo);
 
-        const juce::Colour revAccent(0xffc084fc);
+        const juce::Colour revAccent(0xffe879f9);
         const juce::Colour revKnob(0xff1b1528);
         setupKnob(revDecaySlider,   revDecayLabel,   "DECAY",     revAccent, revKnob, juce::Colours::white);
         setupKnob(revPreSlider,     revPreLabel,     "PRE-DELAY", revAccent, revKnob, juce::Colours::white);
