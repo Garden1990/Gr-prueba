@@ -23,6 +23,7 @@ public:
         addAndMakeVisible(bypassIrBtn);
         addAndMakeVisible(matchLevelBtn);
         addAndMakeVisible(copyAtoBBtn);
+        addAndMakeVisible(swapABBtn);
         addAndMakeVisible(categoryCombo);
         addAndMakeVisible(searchBox);
         addAndMakeVisible(folderPathLabel);
@@ -42,6 +43,11 @@ public:
         copyAtoBBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffe2e8f0));
         copyAtoBBtn.onClick = [this] { copySlotAToB(); };
 
+        swapABBtn.setButtonText("A <-> B");
+        swapABBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1e293b));
+        swapABBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffe2e8f0));
+        swapABBtn.onClick = [this] { swapSlotsAB(); };
+
         categoryCombo.setScrollWheelEnabled(true);
         categoryCombo.onChange = [this] { applySearchFilter(); };
 
@@ -50,7 +56,12 @@ public:
         searchBox.setColour(juce::TextEditor::outlineColourId, juce::Colour(0xff38bdf8).withAlpha(0.45f));
         searchBox.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colour(0xff38bdf8));
         searchBox.setColour(juce::TextEditor::textColourId, juce::Colours::white);
-        searchBox.onTextChange = [this] { applySearchFilter(); };
+        searchBox.onTextChange = [this]
+        {
+            if (searchBox.getText().trim().isNotEmpty() && categoryCombo.getSelectedId() > 1)
+                categoryCombo.setSelectedId(1, juce::dontSendNotification);
+            applySearchFilter();
+        };
 
         folderPathLabel.setColour(juce::Label::textColourId, juce::Colour(0xffe2e8f0));
         folderPathLabel.setJustificationType(juce::Justification::centredLeft);
@@ -104,6 +115,9 @@ public:
             return;
         slots[slotIndex].info = info;
         slots[slotIndex].fallbackName = name;
+        const int id = slots[slotIndex].combo.getSelectedId();
+        if (id <= 1)
+            slots[slotIndex].combo.setTextWhenNothingSelected(name, juce::dontSendNotification);
         syncCompensateButtonVisual();
         repaint();
     }
@@ -133,24 +147,26 @@ public:
         auto area = getLocalBounds().reduced(S(32.0f), S(18.0f));
 
         auto topBar = area.removeFromTop(S(32.0f));
-        chooseFolderBtn.setBounds(topBar.removeFromLeft(S(104.0f)));
+        chooseFolderBtn.setBounds(topBar.removeFromLeft(S(98.0f)));
+        topBar.removeFromLeft(S(4.0f));
+        rescanBtn.setBounds(topBar.removeFromLeft(S(76.0f)));
         topBar.removeFromLeft(S(5.0f));
-        rescanBtn.setBounds(topBar.removeFromLeft(S(82.0f)));
-        topBar.removeFromLeft(S(6.0f));
-        bypassIrBtn.setBounds(topBar.removeFromLeft(S(92.0f)));
-        topBar.removeFromLeft(S(6.0f));
-        matchLevelBtn.setBounds(topBar.removeFromLeft(S(122.0f)));
+        bypassIrBtn.setBounds(topBar.removeFromLeft(S(88.0f)));
         topBar.removeFromLeft(S(5.0f));
-        copyAtoBBtn.setBounds(topBar.removeFromLeft(S(56.0f)));
-        topBar.removeFromLeft(S(8.0f));
+        matchLevelBtn.setBounds(topBar.removeFromLeft(S(116.0f)));
+        topBar.removeFromLeft(S(4.0f));
+        copyAtoBBtn.setBounds(topBar.removeFromLeft(S(54.0f)));
+        topBar.removeFromLeft(S(4.0f));
+        swapABBtn.setBounds(topBar.removeFromLeft(S(62.0f)));
+        topBar.removeFromLeft(S(6.0f));
 
         searchBox.setFont(juce::FontOptions(juce::jlimit(10.0f, 16.0f, 12.0f * s)));
-        searchBox.setBounds(topBar.removeFromRight(S(172.0f)));
+        searchBox.setBounds(topBar.removeFromRight(S(160.0f)));
+        topBar.removeFromRight(S(5.0f));
+        categoryCombo.setBounds(topBar.removeFromRight(S(128.0f)));
         topBar.removeFromRight(S(6.0f));
-        categoryCombo.setBounds(topBar.removeFromRight(S(136.0f)));
-        topBar.removeFromRight(S(8.0f));
 
-        folderPathLabel.setFont(juce::FontOptions(juce::jlimit(9.0f, 14.0f, 10.5f * s)));
+        folderPathLabel.setFont(juce::FontOptions(juce::jlimit(8.5f, 13.5f, 10.0f * s)));
         folderPathLabel.setBounds(topBar);
 
         area.removeFromTop(S(14.0f));
@@ -288,6 +304,52 @@ private:
             hoverCallback("A -> B: Ajustes de nivel, filtros, alineacion y fase copiados de IR A a IR B.");
     }
 
+    void swapSlotsAB()
+    {
+        auto swapFloat = [this](const juce::String& idA, const juce::String& idB)
+        {
+            auto* pA = apvts.getParameter(idA);
+            auto* pB = apvts.getParameter(idB);
+            if (pA && pB)
+            {
+                const float vA = apvts.getRawParameterValue(idA)->load();
+                const float vB = apvts.getRawParameterValue(idB)->load();
+                pA->setValueNotifyingHost(pA->convertTo0to1(vB));
+                pB->setValueNotifyingHost(pB->convertTo0to1(vA));
+            }
+        };
+        auto swapBool = [this](const juce::String& idA, const juce::String& idB)
+        {
+            auto* pA = apvts.getParameter(idA);
+            auto* pB = apvts.getParameter(idB);
+            if (pA && pB)
+            {
+                const bool bA = apvts.getRawParameterValue(idA)->load() > 0.5f;
+                const bool bB = apvts.getRawParameterValue(idB)->load() > 0.5f;
+                pA->setValueNotifyingHost(bB ? 1.0f : 0.0f);
+                pB->setValueNotifyingHost(bA ? 1.0f : 0.0f);
+            }
+        };
+
+        swapFloat(ParamIDs::irALevel,   ParamIDs::irBLevel);
+        swapFloat(ParamIDs::irAPan,     ParamIDs::irBPan);
+        swapFloat(ParamIDs::irAHpf,     ParamIDs::irBHpf);
+        swapFloat(ParamIDs::irALpf,     ParamIDs::irBLpf);
+        swapFloat(ParamIDs::irAAlignMs, ParamIDs::irBAlignMs);
+        swapBool(ParamIDs::irAPhase,    ParamIDs::irBPhase);
+
+        std::swap(slots[0].info, slots[1].info);
+        std::swap(slots[0].fallbackName, slots[1].fallbackName);
+        if (onSlotsSwapped)
+            onSlotsSwapped();
+        syncCompensateButtonVisual();
+        repaint();
+        if (hoverCallback)
+            hoverCallback("A <-> B: Intercambiados los IRs y ajustes entre IR A e IR B.");
+    }
+
+    std::function<void()> onSlotsSwapped;
+
     void rebuildCategoryCombo()
     {
         const auto prevCat = categoryCombo.getText();
@@ -396,6 +458,14 @@ private:
         cfgKnob(sl.lpfSlider,   sl.lpfLabel,   "LPF",   " Hz");
         cfgKnob(sl.alignSlider, sl.alignLabel, "ALIGN", " ms");
 
+        sl.levelSlider.setDoubleClickReturnValue(true, 0.0);
+        sl.panSlider.setDoubleClickReturnValue(true, 0.0);
+        sl.hpfSlider.setDoubleClickReturnValue(true, 20.0);
+        sl.lpfSlider.setDoubleClickReturnValue(true, 20000.0);
+        sl.alignSlider.setDoubleClickReturnValue(true, 0.0);
+        sl.levelSlider.onValueChange = [this] { repaint(); };
+        sl.alignSlider.onValueChange = [this] { repaint(); };
+
         sl.activeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts, isA ? ParamIDs::irAEnabled : ParamIDs::irBEnabled, sl.activeBtn);
         sl.soloAtt   = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts, isA ? ParamIDs::irASolo    : ParamIDs::irBSolo,    sl.soloBtn);
         sl.phaseAtt  = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(apvts, isA ? ParamIDs::irAPhase   : ParamIDs::irBPhase,   sl.phaseBtn);
@@ -495,8 +565,12 @@ private:
         juce::String meta = "Sin archivo cargado";
         if (sl.info.loaded)
         {
-            meta = juce::String(sl.info.fileSampleRate / 1000.0, 1) + " kHz  |  "
-                 + juce::String(sl.info.lengthMs, 1) + " ms  |  "
+            const double lvlVal = sl.levelSlider.getValue();
+            const double alnVal = sl.alignSlider.getValue();
+            const juce::String lvlStr = (lvlVal >= 0.0 ? "+" : "") + juce::String(lvlVal, 1) + "dB";
+            const juce::String alnStr = juce::String(alnVal, 1) + "ms";
+            meta = lvlStr + "  |  " + alnStr + "  |  "
+                 + juce::String(sl.info.fileSampleRate / 1000.0, 1) + " kHz  |  "
                  + juce::String(sl.info.numChannels) + " ch";
         }
 
@@ -550,8 +624,12 @@ private:
 
         for (int i = 0; i < n; ++i)
         {
+            const float prevV = sl.info.freqCurve[(size_t)juce::jmax(0, i - 1)];
+            const float curV  = sl.info.freqCurve[(size_t)i];
+            const float nextV = sl.info.freqCurve[(size_t)juce::jmin(n - 1, i + 1)];
+            const float smoothV = 0.25f * prevV + 0.50f * curV + 0.25f * nextV;
             const float x = box.getX() + padX + (w * i / (float)(n - 1));
-            const float y = box.getBottom() - padY - (h * sl.info.freqCurve[i]);
+            const float y = box.getBottom() - padY - (h * smoothV);
 
             if (i == 0)
             {
@@ -656,6 +734,7 @@ private:
         bindComp(bypassIrBtn,     "BYPASS IR: Desactiva toda la simulacion de cabina/altavoz para escuchar la salida directa.");
         bindComp(matchLevelBtn,   "COMPENSAR A/B: Iguala el volumen aparente de IR B respecto a IR A (resaltado cuando hay diferencia).");
         bindComp(copyAtoBBtn,     "A -> B: Copia los ajustes de nivel, filtros, alineacion y fase de IR A hacia IR B.");
+        bindComp(swapABBtn,       "A <-> B: Intercambia los IRs cargados y los ajustes entre IR A e IR B.");
         bindComp(categoryCombo,   "Estilo / Carpeta: Filtra los IRs por carpeta o familia (Bogren, Fender, Marshall, Mesa, Vox, Bajo...).");
         bindComp(searchBox,       "Buscador IR: Filtra al instante tus archivos .wav por nombre, microfono o pantalla.");
 
@@ -685,6 +764,7 @@ private:
     juce::ToggleButton bypassIrBtn   { "BYPASS IR" };
     juce::TextButton matchLevelBtn   { "COMPENSAR A/B" };
     juce::TextButton copyAtoBBtn     { "A -> B" };
+    juce::TextButton swapABBtn       { "A <-> B" };
     juce::ComboBox categoryCombo;
     juce::TextEditor searchBox;
     juce::Label folderPathLabel;

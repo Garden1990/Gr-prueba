@@ -267,6 +267,22 @@ RioaudioEditor::RioaudioEditor(RioaudioProcessor& p)
         }
     };
 
+    cabIrView.onSlotsSwapped = [this]
+    {
+        const auto fA = processor.getIRSlotInfoA().loaded ? processor.getCurrentIRNameA() : juce::String();
+        const auto fB = processor.getIRSlotInfoB().loaded ? processor.getCurrentIRNameB() : juce::String();
+        juce::Array<juce::File> all = processor.getAvailableIRFiles();
+        juce::File resolvedA, resolvedB;
+        for (const auto& f : all)
+        {
+            if (fA.isNotEmpty() && f.getFileNameWithoutExtension() == fA) resolvedA = f;
+            if (fB.isNotEmpty() && f.getFileNameWithoutExtension() == fB) resolvedB = f;
+        }
+        processor.loadIRSlotA(resolvedB);
+        processor.loadIRSlotB(resolvedA);
+        refreshCabIRView();
+    };
+
     tunerBtn.setClickingTogglesState(true);
     tunerBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff22c55e));
     tunerBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff0f172a));

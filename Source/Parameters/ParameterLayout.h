@@ -94,8 +94,8 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irALevel, "IR A Level", dbRange, 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irAPan, "IR A Pan",
         juce::NormalisableRange<float>(-1.0f, 1.0f, 0.01f), 0.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irAHpf, "IR A HPF", irHpfRange, 75.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irALpf, "IR A LPF", irLpfRange, 12000.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irAHpf, "IR A HPF", irHpfRange, 20.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irALpf, "IR A LPF", irLpfRange, 20000.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irAAlignMs, "IR A Align", irAlignRange, 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterBool>(ParamIDs::irAPhase, "IR A Phase", false));
 
@@ -104,8 +104,9 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irBLevel, "IR B Level", dbRange, 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irBPan, "IR B Pan",
         juce::NormalisableRange<float>(-1.0f, 1.0f, 0.01f), 0.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irBHpf, "IR B HPF", irHpfRange, 75.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irBLpf, "IR B LPF", irLpfRange, 12000.0f));
+    params.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ParameterLayout>>() if False else
+    std::make_unique<juce::AudioParameterFloat>(ParamIDs::irBHpf, "IR B HPF", irHpfRange, 20.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irBLpf, "IR B LPF", irLpfRange, 20000.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>(ParamIDs::irBAlignMs, "IR B Align", irAlignRange, 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterBool>(ParamIDs::irBPhase, "IR B Phase", false));
 

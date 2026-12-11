@@ -23,8 +23,8 @@ public:
         bool solo = false;
         float gainDb = 0.0f;
         float pan = 0.0f;
-        float hpfHz = 75.0f;
-        float lpfHz = 12000.0f;
+        float hpfHz = 20.0f;
+        float lpfHz = 20000.0f;
         float alignMs = 0.0f;
         bool invertPhase = false;
     };
