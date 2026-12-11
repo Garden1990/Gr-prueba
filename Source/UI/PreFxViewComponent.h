@@ -69,17 +69,9 @@ public:
         precAttackKnob.getProperties().set("discreteSteps", 6);
         precAttackKnob.textFromValueFunction = [](double val)
         {
-            static const char* modes[6] = { "Full", "Tight", "Mid", "Djent", "Razor", "Blade" };
+            static const char* modes[6] = { "1 Full", "2 Tight", "3 Mid", "4 Djent", "5 Razor", "6 Blade" };
             int idx = juce::jlimit(0, 5, juce::roundToInt(val));
             return juce::String(modes[idx]);
-        };
-        precAttackKnob.onValueChange = [this]
-        {
-            static const char* modes[6] = { "Full", "Tight", "Mid", "Djent", "Razor", "Blade" };
-            int idx = juce::jlimit(0, 5, juce::roundToInt(precAttackKnob.getValue()));
-            precAttackLabel.setText(modes[idx], juce::dontSendNotification);
-            if (hoverCallback)
-                hoverCallback(juce::String("PRECISION ATTACK: Modo ") + modes[idx] + " seleccionado.");
         };
 
         // 5. KLON CENTAUR
@@ -110,7 +102,6 @@ public:
         precBrightAtt = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, ParamIDs::precBright, precBrightSlider);
         precVolAtt    = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, ParamIDs::precVolume, precVolSlider);
         precAttackAtt = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, ParamIDs::precAttack, precAttackKnob);
-        if (precAttackKnob.onValueChange) precAttackKnob.onValueChange();
         precMidAtt    = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, ParamIDs::precMid, precMidSlider);
 
         klonGainAtt   = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, ParamIDs::klonGain, klonGainSlider);

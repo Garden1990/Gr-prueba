@@ -394,7 +394,7 @@ void RioaudioEditor::setHoverDescription(const juce::String& text)
         if (isBypassed)
             helpDescriptionLabel.setText("RIOAUDIO  |  [GLOBAL BYPASS ACTIVO] Senal limpia directa.", juce::dontSendNotification);
         else
-            helpDescriptionLabel.setText("RIOAUDIO  |  Clic en pestana para ver modulo · Doble clic para activar/desactivar.", juce::dontSendNotification);
+            helpDescriptionLabel.setText("RIOAUDIO  |  Clic en pestana para ver modulo | Doble clic para activar/desactivar.", juce::dontSendNotification);
     }
     else
     {
@@ -411,7 +411,7 @@ void RioaudioEditor::installGlobalHoverHelp()
         helpBinders.push_back(std::move(b));
     };
 
-    addHelp(tabButtons[0], "PRE FX: Clic para abrir pedales previos · Doble clic para activar/desactivar el modulo entero.");
+    addHelp(tabButtons[0], "PRE FX: Clic para abrir pedales previos | Doble clic para activar/desactivar el modulo entero.");
     addHelp(tabButtons[1], "AMPS: Clic para abrir amplificadores · Doble clic para activar/desactivar el bloque de ampli.");
     addHelp(tabButtons[2], "CAB / IR: Clic para abrir cabinas · Doble clic para activar/desactivar la simulacion de altavoz.");
     addHelp(tabButtons[3], "EQ 9-BAND: Clic para abrir ecualizador · Doble clic para activar/desactivar el modulo EQ.");
